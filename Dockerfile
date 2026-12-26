@@ -7,7 +7,7 @@ RUN dotnet publish src/JaAddress.DataBuilder/JaAddress.DataBuilder.csproj \
 RUN mkdir /data
 
 # shell・パッケージマネージャを含まず、非 root ユーザー（app）で実行される chiseled イメージを使用する
-FROM mcr.microsoft.com/dotnet/runtime:10.0-noble-chiseled@sha256:1b234cef150624fe8cc7d027e8d742c0f03a16aef2484dc469eb8c872167255e
+FROM mcr.microsoft.com/dotnet/runtime:10.0-noble-chiseled@sha256:4b36d20ce5c8478d4510d9c122decdbc449b9265784cf0c5d2f7955aefead3d0
 WORKDIR /app
 COPY --from=build /app/publish .
 COPY --from=build --chown=$APP_UID:$APP_UID /data /data
