@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-JaAddress は日本の住所を正規化する .NET ライブラリ（`JaAddress.Core` と `JaAddress.DataBuilder` は net8.0 と net10.0 を対象にする）。[geolonia/normalize-japanese-addresses](https://github.com/geolonia/normalize-japanese-addresses) の C# 移植版。
+JaAddress は日本の住所を正規化する .NET ライブラリ（net10.0）。[geolonia/normalize-japanese-addresses](https://github.com/geolonia/normalize-japanese-addresses) の C# 移植版。
 
 住所データは Geolonia 住所データ v2（アドレス・ベース・レジストリ由来、CC BY 4.0）を使用。
 
@@ -43,14 +43,11 @@ dotnet run --project src/JaAddress.DataBuilder -- --output ./data --pref 東京�
 dotnet run --project src/JaAddress.DataBuilder -- --archive ./ja-address-data.tar.gz
 ```
 
-## .NET 8 対応の注意
+## 対象の .NET
 
-`JaAddress.Core`・`JaAddress.DataBuilder` と、それらのテストプロジェクトは `net8.0;net10.0` を対象にしている
-（`JaAddress.Api` と `JaAddress.Api.Tests` は net10.0 のみ）。
-
-- .NET 9 以降にしかない API を使う場合は `#if NET10_0_OR_GREATER` で分けるか、.NET 8 でも使える書き方にする。
-- ローカルに .NET 8 ランタイムがない場合、`dotnet test` は net8.0 のテストを実行できない。
-  net10.0 だけ実行するには `dotnet test -f net10.0` を使う。CI では両方を実行する。
+- 対象は net10.0 だけ。JaEntityName と方針を揃えている（.NET 8 は 2026-11-10 にサポートが終了）。
+- CI では、同じビルドを .NET 11 ランタイムでもテストする。手元で試すときは、.NET 11 ランタイムを入れて
+  `DOTNET_ROLL_FORWARD=LatestMajor dotnet test --no-build --configuration Release` を実行する。
 
 ## NuGet パッケージとリリース
 
