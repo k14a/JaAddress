@@ -7,7 +7,13 @@ C# 版 [JaAddress](https://github.com/k14a/JaAddress) の移植で、同じ入�
 - 郡名・区名・市名の省略補正、「大字」の省略、小字、京都市の通り名、異体字（旧字体）に対応
 - 前後に別の文字列がある場合の住所の抽出（`best_effort`）
 
-> PyPI にはまだ公開していません。リポジトリを取得して `python -m pip install ./python` で入れてください。
+## インストール
+
+PyPI には公開していません。[GitHub Release](https://github.com/k14a/JaAddress/releases) から `ja_address-<バージョン>-py3-none-any.whl` をダウンロードして入れます。
+
+```sh
+python -m pip install ./ja_address-0.4.0-py3-none-any.whl
+```
 
 ## 住所データを取得する
 
