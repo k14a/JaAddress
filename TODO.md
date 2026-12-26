@@ -96,14 +96,14 @@
   町村名が島名を含む町村（利島村・新島村・神津島村・御蔵島村・青ヶ島村・大島町）と、辞書で町字になっている小笠原村の父島・母島は対象外。
   - 企業データベースの住所で島名のため解析に失敗していた 2,382件は、すべて町村・町字が取れるようになった。求人の勤務地の住所 718,200件は変化なし。
 
-# TODO: 三兄弟（JaAddress・JaEntityName・HoujinBangou）で揃える（2026-12-26）
+## TODO: 三兄弟（JaAddress・JaEntityName・HoujinBangou）で揃える（2026-12-26）
 
-## 背景
+### 背景
 
 JaAddress を、[JaEntityName](https://github.com/k14a/JaEntityName)・HoujinBangou と一緒に育てる。
 住所で候補を絞り、企業名を比べ、法人番号に結び付ける、という使い方で 3 つを組み合わせる。
 
-## 対応内容
+### 対応内容
 
 - [x] 1. 郡名を省いた町村が別の市区町村になる不具合を直す（2026-12-26、`feature/county-omission-order`）
 - [x] 2. 法人番号の全件データで精度を測る（2026-12-26、`feature/evaluation`）。結果は [docs/evaluation](docs/evaluation/houjin-bangou-20261130.md)
@@ -113,7 +113,7 @@ JaAddress を、[JaEntityName](https://github.com/k14a/JaEntityName)・HoujinBan
 - [ ] 0.4.0 としてリリースする
 - [ ] Python 版を作る（次の TODO）
 
-## 評価で見つかった課題
+### 評価で見つかった課題
 
 番地まで取れなかったものを多い順に分けた割合は [docs/evaluation](docs/evaluation/houjin-bangou-20261130.md) にある。
 
@@ -124,13 +124,13 @@ JaAddress を、[JaEntityName](https://github.com/k14a/JaEntityName)・HoujinBan
 - [ ] 町字名の長音 `ー` が、数字の正規化で `-` に変わって辞書と一致しない（`流通センター`・`ユーカリが丘`）。Remainder の建物名の長音も `-` になる。
   長音の置き換えは、前後が数字のときだけにする。**明確なバグ。**
 
-# TODO: Python 版を作る（2026-12-26 計画）
+## TODO: Python 版を作る（2026-12-26 計画）
 
-## 背景
+### 背景
 
 JaEntityName（`python/`）と HoujinBangou（`houjin-bangou-py`）には Python 版がある。JaAddress にも Python 版を作り、3 つを Python だけで使えるようにする。
 
-## 方針
+### 方針
 
 - 置き場所はこのリポジトリの `python/`。JaEntityName と同じ形で、異体字マップとテストケースを C# 版と共有する。
 - パッケージ名 `ja-address`、import 名 `ja_address`、Python 3.11 以降、hatchling・pytest・ruff・mypy（strict）。実行時の依存はなし。
@@ -138,7 +138,7 @@ JaEntityName（`python/`）と HoujinBangou（`houjin-bangou-py`）には Python
 - 住所データは C# 版の DataBuilder と同じ形式のフォルダを読む。.NET がない環境でも使えるよう、データを取得するコマンドも Python 版に入れる。
 - 処理速度の目標は決めない。HoujinBangou の Python 版は C# 版の約 6 倍の時間がかかっているので、全件データの処理には C# 版を案内する。
 
-## 対応内容
+### 対応内容
 
 - [ ] 1. 共有のテストケースを作る：`AddressServiceTests` 等の入力と期待値を `tests/fixtures/cases.json` に移し、C# 版のテストもそこから読む
 - [ ] 2. 解析の本体を移植する（`parse`・`parse_with_reason`、`AddressParseOptions` と同じ設定、異体字とヶ・ケの畳み込み、補正、小字）
