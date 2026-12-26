@@ -46,8 +46,8 @@ internal sealed partial class AddressService(
             .Select(p => new Prefecture {
                 Code = p.Code,
                 Name = p.Pref,
-                Latitude = p.Point.Length > 1 ? (decimal)p.Point[1] : 0m,
-                Longitude = p.Point.Length > 0 ? (decimal)p.Point[0] : 0m,
+                Latitude = p.Point.Length > 1 ? p.Point[1] : 0m,
+                Longitude = p.Point.Length > 0 ? p.Point[0] : 0m,
             })
             .ToList()
             .AsReadOnly();
@@ -77,8 +77,8 @@ internal sealed partial class AddressService(
                        c.City,
                 County = c.County,
                 Ward = c.Ward,
-                Latitude = c.Point.Length > 1 ? (decimal)c.Point[1] : 0m,
-                Longitude = c.Point.Length > 0 ? (decimal)c.Point[0] : 0m,
+                Latitude = c.Point.Length > 1 ? c.Point[1] : 0m,
+                Longitude = c.Point.Length > 0 ? c.Point[0] : 0m,
             })
             .ToList()
             .AsReadOnly();
@@ -522,8 +522,8 @@ internal sealed partial class AddressService(
                     PrefectureName = prefName,
                     CityName = cityName,
                     Name = g.Key,
-                    Latitude = pt is { Length: > 1 } ? (decimal)pt[1] : null,
-                    Longitude = pt is { Length: > 0 } ? (decimal)pt[0] : null,
+                    Latitude = pt is { Length: > 1 } ? pt[1] : null,
+                    Longitude = pt is { Length: > 0 } ? pt[0] : null,
                 };
             })
             .ToList()
@@ -785,6 +785,7 @@ internal sealed partial class AddressService(
 
     // -------------------------------------------------------
     // 内部JSONモデル（DataBuilderのModelsとは分離）
+    // 座標は decimal で直接読む（double から変換すると、.NET 11 では 139.6917 が 139.69169999… になる）
     // -------------------------------------------------------
     private sealed class JaRootResponse {
         public List<JaPrefecture> Data { get; init; } = [];
@@ -792,7 +793,7 @@ internal sealed partial class AddressService(
     private sealed class JaPrefecture {
         public int Code { get; init; }
         public string Pref { get; init; } = string.Empty;
-        public double[] Point { get; init; } = [];
+        public decimal[] Point { get; init; } = [];
         public List<JaCity> Cities { get; init; } = [];
     }
     private sealed class JaCity {
@@ -800,7 +801,7 @@ internal sealed partial class AddressService(
         public string? County { get; init; }
         public string City { get; init; } = string.Empty;
         public string? Ward { get; init; }
-        public double[] Point { get; init; } = [];
+        public decimal[] Point { get; init; } = [];
     }
     private sealed class TownRootResponse {
         public List<TownEntry> Data { get; init; } = [];
@@ -818,6 +819,6 @@ internal sealed partial class AddressService(
         [JsonPropertyName("koaza")]
         public string? Koaza { get; init; }
 
-        public double[]? Point { get; init; }
+        public decimal[]? Point { get; init; }
     }
 }
