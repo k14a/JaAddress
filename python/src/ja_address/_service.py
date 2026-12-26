@@ -29,6 +29,10 @@ _KYOTO_DIRECTION = re.compile("(?<=.)(?:上る|上ル|上がる|下る|下ル|�
 _KYOTO_STREET_CHOME = re.compile("^(?:[0-9]+|[一二三四五六七八九十]+)丁目")
 _EXPLICIT_KOAZA = re.compile(r"^字[^0-9\-\s　]+?(?=[0-9]|第[0-9]+(?:号[0-9]+)?番)")
 _LOT_PREFIX = re.compile("^([甲乙丙丁戊己庚辛壬癸]|[ァ-ヴ]部?)の?(?=[0-9])")
+# 小字だけの行の名前のあとに続くもの：住所の終わり、番地、漢数字の丁目、「字」で始まる小字、地番の冠称
+_AFTER_KOAZA_ONLY_TOWN = re.compile(
+    r"(?:\Z|第?[0-9]|[一二三四五六七八九十]+丁目|字|(?:[甲乙丙丁戊己庚辛壬癸]|[ァ-ヴ]部?)の?[0-9])"
+)
 
 
 class _Candidate(NamedTuple):
@@ -69,12 +73,47 @@ class _TownIndex:
         return best, best_consumed
 
 
+class _KoazaOnlyIndex:
+    """1 つの市区町村の、大字の欄が空で小字だけに名前がある行を、先頭の文字で引けるようにしたもの。
+
+    実在する大字の一部がこの形になっているため、通常の町字が見つからないときに町字として使う。
+    """
+
+    def __init__(self, towns: Iterable[Town], folder: ItaijiFolder | None) -> None:
+        self._by_first: dict[str, list[tuple[str, Town]]] = {}
+        for town in towns:
+            for variant in name_variants(town.name):
+                text = _fold(variant[1:] if len(variant) > 1 and variant[0] == "字" else variant, folder)
+                self._by_first.setdefault(text[0], []).append((text, town))
+
+    def find(self, value: str) -> tuple[Town | None, int]:
+        """先頭に一致する名前のうち最長のものを返す。
+
+        本来の小字と見分ける印がなく、短い名前が別の地名の先頭に偶然一致しうるため、直後に丁目・番地・小字が続くか
+        住所がそこで終わる場合だけ採用する。先頭の「大字」「字」の有無は問わない。
+        """
+        start = 2 if value.startswith("大字") else 1 if value.startswith("字") else 0
+        best: Town | None = None
+        best_length = 0
+        for text, town in self._by_first.get(value[start : start + 1], ()):
+            if (
+                len(text) > best_length
+                and value.startswith(text, start)
+                and _AFTER_KOAZA_ONLY_TOWN.match(value, start + len(text))
+            ):
+                best, best_length = town, len(text)
+        return best, start + best_length
+
+
 class _TownDetail(NamedTuple):
     """町字の丁目と小字。"""
 
     chomes: list[Chome]
     chome_numbers: frozenset[int]
     koazas: list[str]
+
+
+_NO_DETAIL = _TownDetail([], frozenset(), [])
 
 
 class _Entry(NamedTuple):
@@ -114,6 +153,7 @@ class AddressService:
         # 照合用の索引。キーの bool は異体字を畳み込んだか
         self._city_keys: dict[tuple[str, bool], tuple[list[tuple[str, City]], ...]] = {}
         self._town_indexes: dict[tuple[str, str, bool], _TownIndex] = {}
+        self._koaza_only_indexes: dict[tuple[str, str, bool], _KoazaOnlyIndex] = {}
         self._reverse_indexes: dict[tuple[str, bool], dict[str, tuple[int, City, Town]]] = {}
         self._details: dict[tuple[str, str, bool], dict[str, _TownDetail]] = {}
         self._koaza_keys: dict[tuple[str, str, str, bool, bool], list[tuple[str, str]]] = {}
@@ -218,6 +258,8 @@ class AddressService:
             if town is None:
                 town, consumed = index.find(rest, options.normalize_oaza)
             if town is None:
+                town, consumed = self._get_koaza_only_index(prefecture.name, city.name, folder).find(rest)
+            if town is None:
                 return result
         rest = rest[consumed:]
 
@@ -231,7 +273,7 @@ class AddressService:
         if re.match("町[0-9]", rest) and not town.name.endswith("町"):
             rest = rest[1:]
 
-        detail = self._get_details(prefecture.name, city.name, folder)[folded_town]
+        detail = self._get_details(prefecture.name, city.name, folder).get(folded_town, _NO_DETAIL)
         parts = split_street_block(rest, detail.chomes, detail.chome_numbers)
         koaza: str | None = None
         after_koaza = rest
@@ -353,14 +395,7 @@ class AddressService:
             entries = self._get_entries(prefecture_name, city_name)
             for entry in entries:
                 if entry.oaza_cho and entry.oaza_cho not in by_name:
-                    point = entry.point or []
-                    by_name[entry.oaza_cho] = Town(
-                        prefecture_name,
-                        city_name,
-                        entry.oaza_cho,
-                        point[1] if len(point) > 1 else None,
-                        point[0] if point else None,
-                    )
+                    by_name[entry.oaza_cho] = _to_town(prefecture_name, city_name, entry.oaza_cho, entry.point)
             towns = list(by_name.values())
             if not entries:
                 # 政令指定都市名（区なし）、なければ郡名として、配下の市区町村の町字をまとめる
@@ -394,6 +429,19 @@ class AddressService:
             index = self._town_indexes[key] = _TownIndex(self._get_towns(prefecture_name, city_name), folder)
         return index
 
+    def _get_koaza_only_index(
+        self, prefecture_name: str, city_name: str, folder: ItaijiFolder | None
+    ) -> _KoazaOnlyIndex:
+        key = (prefecture_name, city_name, folder is not None)
+        index = self._koaza_only_indexes.get(key)
+        if index is None:
+            entries = self._get_entries(prefecture_name, city_name)
+            towns = [
+                _to_town(prefecture_name, city_name, e.koaza, e.point) for e in entries if not e.oaza_cho and e.koaza
+            ]
+            index = self._koaza_only_indexes[key] = _KoazaOnlyIndex(towns, folder)
+        return index
+
     def _get_details(self, prefecture_name: str, city_name: str, folder: ItaijiFolder | None) -> dict[str, _TownDetail]:
         """畳み込んだ町字名 → 丁目と小字。ヶ・ケ違い等で重複している町字は、丁目・小字をまとめる。"""
         key = (prefecture_name, city_name, folder is not None)
@@ -420,6 +468,17 @@ def _city_name(row: dict[str, Any]) -> str:
     if row.get("ward") is not None:
         return f"{city}{row['ward']}"
     return f"{row.get('county') or ''}{city}"
+
+
+def _to_town(prefecture_name: str, city_name: str, name: str, point: list[float] | None) -> Town:
+    point = point or []
+    return Town(
+        prefecture_name,
+        city_name,
+        name,
+        point[1] if len(point) > 1 else None,
+        point[0] if point else None,
+    )
 
 
 def _latitude_longitude(point: list[float] | None) -> tuple[float, float]:

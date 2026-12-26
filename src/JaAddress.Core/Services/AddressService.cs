@@ -309,6 +309,10 @@ internal sealed partial class AddressService(
             if (town is null) {
                 (town, consumedTownLength) = FindTown(remainder, towns, options.NormalizeOaza, fold);
             }
+            if (town is null) {
+                var entries = await this.LoadTownEntriesAsync(prefecture.Name, city.Name, ct);
+                (town, consumedTownLength) = FindKoazaOnlyTown(remainder, prefecture.Name, city.Name, entries, fold);
+            }
         }
 
         if (town is null) {
@@ -552,18 +556,17 @@ internal sealed partial class AddressService(
         entries
             .Where(t => !string.IsNullOrEmpty(t.OazaCho))
             .GroupBy(t => t.OazaCho!)
-            .Select(g => {
-                var pt = g.First().Point;
-                return new Town {
-                    PrefectureName = prefName,
-                    CityName = cityName,
-                    Name = g.Key,
-                    Latitude = pt is { Length: > 1 } ? pt[1] : null,
-                    Longitude = pt is { Length: > 0 } ? pt[0] : null,
-                };
-            })
+            .Select(g => ToTown(prefName, cityName, g.Key, g.First().Point))
             .ToList()
             .AsReadOnly();
+
+    private static Town ToTown(string prefName, string cityName, string name, decimal[]? point) => new() {
+        PrefectureName = prefName,
+        CityName = cityName,
+        Name = name,
+        Latitude = point is { Length: > 1 } ? point[1] : null,
+        Longitude = point is { Length: > 0 } ? point[0] : null,
+    };
 
     /// <summary>
     /// 政令市名（区なし）または郡名に対してサブ市区町村の GetTownsAsync を再帰的に呼び出し
@@ -657,6 +660,43 @@ internal sealed partial class AddressService(
         }
         return (best, bestConsumed);
     }
+
+    /// <summary>
+    /// 大字の欄が空で小字だけに名前がある行から、remainder の先頭に一致する名前を探し、町字として返す。通常の町字が見つからないときに使う。
+    /// 辞書では、実在する大字の一部がこの形になっている（鳥取市の "古海" 等）。本来の小字と見分ける印はなく、短い名前が別の地名の先頭に
+    /// 偶然一致しうるため、直後に丁目・番地・小字が続くか住所がそこで終わる場合だけ採用する（"諸富町山領" を "諸富" と読まない）。
+    /// 入力・辞書の先頭の「大字」「字」の有無は問わない。
+    /// </summary>
+    private static (Town? Town, int ConsumedLength) FindKoazaOnlyTown(
+        string remainder, string prefName, string cityName, IReadOnlyList<TownEntry> entries, Func<string, string> fold) {
+
+        var prefixLength =
+            remainder.StartsWith("大字", StringComparison.Ordinal) ? 2 :
+            remainder.StartsWith('字') ? 1 :
+            0;
+        var body = remainder[prefixLength..];
+
+        TownEntry? best = null;
+        var bestLength = 0;
+        foreach (var entry in entries) {
+            if (!string.IsNullOrEmpty(entry.OazaCho) || string.IsNullOrEmpty(entry.Koaza)) {
+                continue;
+            }
+            foreach (var variant in NameVariants(entry.Koaza)) {
+                var name = variant.Length > 1 && variant[0] == '字' ? variant[1..] : variant;
+                if (name.Length > bestLength
+                    && body.StartsWith(fold(name), StringComparison.Ordinal)
+                    && AfterKoazaOnlyTownPattern().IsMatch(body[name.Length..])) {
+                    (best, bestLength) = (entry, name.Length);
+                }
+            }
+        }
+        return best is null ? (null, 0) : (ToTown(prefName, cityName, best.Koaza!, best.Point), prefixLength + bestLength);
+    }
+
+    // 住所の終わり、番地（"12"・"第3号4番地"）、漢数字の丁目、「字」で始まる小字、地番の冠称（"甲680"・"イ部42"）
+    [GeneratedRegex(@"^(?:\z|第?[0-9]|[一二三四五六七八九十]+丁目|字|(?:[甲乙丙丁戊己庚辛壬癸]|[ァ-ヴ]部?)の?[0-9])")]
+    private static partial Regex AfterKoazaOnlyTownPattern();
 
     /// <summary>
     /// 京都市の通り名（"烏丸通四条下る"・"一条通御前通西入2丁目"）を読み飛ばして、その後ろの町字を探す。
