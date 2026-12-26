@@ -25,6 +25,7 @@ dotnet run --project tools/JaAddress.Evaluation -c Release -- \
 
 - 出力先のフォルダに `report.md`（集計）と、分類ごとの `*.tsv`（番地まで取れなかった行）を書き出す。実在の所在地が入るため、リポジトリの外を指定する。
 - 4 つ目の引数に `100` のように書くと、100 行に 1 行だけを使う。ルールを直しながら試すときに使う。
+  このときは、番地まで取れた行も `full-Complete.tsv` に書き出すので、直す前後の結果を比べられる。
 - 設定は `SplitRemainder=true`・`FoldItaiji=true`、ほかは既定値。
 
 ## 分類

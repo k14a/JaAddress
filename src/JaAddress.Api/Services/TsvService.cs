@@ -5,7 +5,7 @@ namespace JaAddress.Api.Services;
 
 internal sealed class TsvService {
     private static readonly string[] Headers =
-        ["address", "prefecture", "city", "county", "town", "koaza", "street", "block", "remainder", "corrected", "offset"];
+        ["address", "prefecture", "city", "county", "town", "koaza", "street", "block", "remainder", "corrected", "offset", "kyotoStreet"];
 
     public static string BuildTemplate() =>
         string.Join('\t', Headers) + "\n";
@@ -58,6 +58,7 @@ internal sealed class TsvService {
                 r.Remainder  ?? string.Empty,
                 r.Corrected ? "true" : string.Empty,
                 r.Offset > 0 ? r.Offset.ToString() : string.Empty,
+                r.KyotoStreet ?? string.Empty,
             ]));
         }
         return sb.ToString();

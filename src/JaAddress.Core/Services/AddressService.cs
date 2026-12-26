@@ -294,12 +294,19 @@ internal sealed partial class AddressService(
         // city逆引き補正時はすでに town が確定しているため再検索しない
         Town? town;
         int consumedTownLength;
+        string? kyotoStreet = null;
         if (correctedTown is not null) {
             town = correctedTown;
             consumedTownLength = town.Name.Length;
         } else {
             var towns = await this.GetTownsAsync(prefecture.Name, city.Name, ct);
-            (town, consumedTownLength) = FindTown(remainder, towns, options.NormalizeOaza, fold);
+            (town, consumedTownLength) = (null, 0);
+            if (city.Name.StartsWith("京都市", StringComparison.Ordinal)) {
+                (town, consumedTownLength, kyotoStreet) = FindTownAfterKyotoStreet(remainder, towns, options.NormalizeOaza, fold);
+            }
+            if (town is null) {
+                (town, consumedTownLength) = FindTown(remainder, towns, options.NormalizeOaza, fold);
+            }
         }
 
         if (town is null) {
@@ -323,6 +330,11 @@ internal sealed partial class AddressService(
                 this._logger.LogDebug("重複した町名 {Town} を読み飛ばしました", town.Name);
                 afterTown = afterTown[foldedTownName.Length..];
             }
+        }
+
+        // 辞書では "町" の付かない町字を "町" 付きで書いた住所（辞書 "中里" ↔ 入力 "中里町1-2"）は、直後に数字が続く場合だけ "町" を読み飛ばす
+        if (afterTown.Length > 1 && afterTown[0] == '町' && afterTown[1] is >= '0' and <= '9' && !town.Name.EndsWith('町')) {
+            afterTown = afterTown[1..];
         }
 
         // 丁目名をデータから引くために生エントリを使う（GetTownsAsync 内でキャッシュ済み）
@@ -357,14 +369,14 @@ internal sealed partial class AddressService(
             preferNumberedKoaza = rest.Length == 0 || !string.IsNullOrEmpty(s) || !string.IsNullOrEmpty(b);
         }
         if (preferNumberedKoaza || (string.IsNullOrEmpty(street) && string.IsNullOrEmpty(block))) {
-            var explicitMatch = Regex.Match(afterTown, @"^字[^0-9\-\s　]+?(?=[0-9])");
-            var prefixMatch = Regex.Match(afterTown, "^[甲乙丙丁戊己庚辛壬癸](?=[0-9])");
+            var explicitMatch = Regex.Match(afterTown, @"^字[^0-9\-\s　]+?(?=[0-9]|第[0-9]+(?:号[0-9]+)?番)");
+            var prefixMatch = Regex.Match(afterTown, "^(?<koaza>[甲乙丙丁戊己庚辛壬癸]|[ァ-ヴ]部?)の?(?=[0-9])");
 
             // 採用順：
             // 1. 辞書の小字で、直後に丁目・番地が続くか住所がそこで終わるもの（数字を含む小字は常に）
             //    （「字」の付かない小字は建物名等の先頭と偶然一致しうるため、この条件を満たす場合のみ採用する）
             // 2. 辞書にない "字○○" で、直後に数字が続くもの（辞書の小字が "字○○" の前半だけに一致した場合もこちらを優先する）
-            // 3. 地番の冠称（"甲680"・"庚154-2" の甲・庚 等）で、直後に数字が続くもの
+            // 3. 地番の冠称（"甲680"・"庚154-2" の甲・庚、石川県の "イ部42"・"ヘの6"、島根県の "ロ414" 等）で、直後に数字が続くもの
             // 4. 「字」で始まる辞書の小字（直後が建物名等でも採用する）
             (string Koaza, string AfterKoaza, string Street, string Block, string Tail)? accepted = null;
             if (dictionaryMatch.Koaza is not null) {
@@ -382,7 +394,7 @@ internal sealed partial class AddressService(
             if (accepted is null && prefixMatch.Success) {
                 var rest = afterTown[prefixMatch.Length..];
                 var (s, b, t) = SplitStreetBlock(rest, NoChomeEntries);
-                accepted = (prefixMatch.Value, rest, s, b, t);
+                accepted = (prefixMatch.Groups["koaza"].Value, rest, s, b, t);
             }
             if (accepted is null && dictionaryMatch.Koaza is not null && afterTown.StartsWith('字')) {
                 var rest = afterTown[dictionaryMatch.ConsumedLength..];
@@ -401,6 +413,7 @@ internal sealed partial class AddressService(
             Corrected = corrected,
             Offset = offset,
             Town = town,
+            KyotoStreet = kyotoStreet,
             Koaza = koaza,
             Street = string.IsNullOrEmpty(street) ? null : street,
             Block = string.IsNullOrEmpty(block) ? null : block,
@@ -496,13 +509,18 @@ internal sealed partial class AddressService(
 
     private static readonly SearchValues<char> SmallKe = SearchValues.Create("ヶヵゖ");
 
-    /// <summary>全角数字・ハイフン類を半角に正規化する。</summary>
+    /// <summary>
+    /// 全角数字・ハイフン類を半角に正規化する。長音（ー）は、番地の区切りの代わりに書かれたもの（"2ー3"・"1丁目ー2"）だけをハイフンにし、
+    /// 名前の一部（"流通センター"）はそのまま残す。
+    /// </summary>
     private static string NormalizeNumber(string input) {
         var result = string.Create(input.Length, input, (span, src) => {
             for (var i = 0; i < src.Length; i++) {
                 span[i] = src[i] switch {
                     >= '０' and <= '９' => (char)(src[i] - '０' + '0'),
-                    '－' or '―' or '‐' or '–' or '−' or 'ー' => '-',
+                    '－' or '―' or '‐' or '–' or '−' => '-',
+                    'ー' when i > 0 && i + 1 < src.Length && char.IsDigit(src[i + 1])
+                        && (char.IsDigit(src[i - 1]) || src[i - 1] is '目' or '番' or '地' or '号') => '-',
                     _ => src[i],
                 };
             }
@@ -621,6 +639,35 @@ internal sealed partial class AddressService(
         }
         return (best, bestConsumed);
     }
+
+    /// <summary>
+    /// 京都市の通り名（"烏丸通四条下る"・"一条通御前通西入2丁目"）を読み飛ばして、その後ろの町字を探す。
+    /// 通り名は辞書にない。通り名の先頭が町字と同じことがある（"烏丸"・"竹屋町" 等）ため、通常の町字の検索より先に調べる。
+    /// 方向（上る・下る・西入・東入 等）が複数ある場合は、後ろのものから順に、直後に町字が続くものを採用する。
+    /// 戻り値の ConsumedLength は通り名を含めて入力から消費した文字数。見つからなければ Town は null。
+    /// </summary>
+    private static (Town? Town, int ConsumedLength, string? Street) FindTownAfterKyotoStreet(
+        string remainder, IReadOnlyList<Town> towns, bool normalizeOaza, Func<string, string> fold) {
+
+        foreach (var direction in KyotoDirectionPattern().Matches(remainder).Reverse()) {
+            // 方向の後ろに、通りの側の丁目が付くことがある（"大和大路通四条下る四丁目小松町"）。
+            // "本町十三丁目" のように町字の前に付かないものは、丁目を読み飛ばさずに一致する
+            var start = direction.Index + direction.Length;
+            foreach (var skip in new[] { 0, KyotoStreetChomePattern().Match(remainder[start..]).Length }) {
+                var (town, consumed) = FindTown(remainder[(start + skip)..], towns, normalizeOaza, fold);
+                if (town is not null) {
+                    return (town, start + skip + consumed, remainder[..(start + skip)]);
+                }
+            }
+        }
+        return (null, 0, null);
+    }
+
+    [GeneratedRegex("(?<=.)(?:上る|上ル|上がる|下る|下ル|下がる|[東西南北]入る|[東西南北]入ル|[東西南北]入)")]
+    private static partial Regex KyotoDirectionPattern();
+
+    [GeneratedRegex("^(?:[0-9]+|[一二三四五六七八九十]+)丁目")]
+    private static partial Regex KyotoStreetChomePattern();
 
     private static readonly IReadOnlyList<TownEntry> NoChomeEntries = [];
 
@@ -745,10 +792,15 @@ internal sealed partial class AddressService(
             return (street, string.Empty, string.Empty);
         }
 
+        // "第N号M番地" → "N-M番地"（福井県に多い）、"第N番地" → "N番地"。"第1号棟" 等は対象にしない
+        var blockInput = Regex.Replace(afterStreet, @"^第([0-9]+)号(?=[0-9]+(?:-[0-9]+)*番)", "$1-");
+        blockInput = Regex.Replace(blockInput, "^第(?=[0-9]+番)", "");
         // "N番(地?)M号?" → "N-M" に正規化（例: "1番20号" → "1-20"、"7番地5" → "7-5"）
-        var blockInput = Regex.Replace(afterStreet, @"^([0-9]+)番地?([0-9]+)号?", "$1-$2");
+        blockInput = Regex.Replace(blockInput, @"^([0-9]+(?:-[0-9]+)*)番地?([0-9]+)号?", "$1-$2");
         // "N番(地?)" 単独（後続数字なし）→ "N" に正規化して 番/番地 を除去
-        blockInput = Regex.Replace(blockInput, @"^([0-9]+)番地?", "$1");
+        blockInput = Regex.Replace(blockInput, @"^([0-9]+(?:-[0-9]+)*)番地?(?![0-9])", "$1");
+        // 枝番の "の"（"5番地の1"・"5番地ノ1の2"）→ "5-1"・"5-1-2"。"5番地の2階" のような階数は対象にしない
+        blockInput = Regex.Replace(blockInput, @"^[0-9]+(?:-[0-9]+)*(?:[のノ][0-9]+(?![0-9階FＦ]))+", m => Regex.Replace(m.Value, "[のノ]", "-"));
         // 番地と建物名を分離: "[0-9]+(-[0-9]+)*" を番地、残りを建物名等として返す
         var blockMatch = Regex.Match(blockInput, @"^([0-9]+(?:[-－−ー][0-9]+)*)(.*)$");
         if (blockMatch.Success) {
