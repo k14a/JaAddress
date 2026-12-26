@@ -177,6 +177,8 @@ public class MyService(IAddressService addressService) {
 | `Prefecture` | `Prefecture` | 都道府県 |
 | `City` | `City` | 市区町村（`Name` は完全名: `泉南郡熊取町`、`大阪市北区` など） |
 | `Town` | `Town?` | 町字（`SplitRemainder=true` 時のみセット） |
+| `KyotoStreet` | `string?` | 京都市の通り名（例: `烏丸通四条下る`）。町字の前に書かれている場合のみ |
+| `Koaza` | `string?` | 小字・地番の冠称（例: `字大地内`、`甲`、`イ部`） |
 | `Street` | `string?` | 丁目（例: `1丁目`） |
 | `Block` | `string?` | 番地（例: `2-3`） |
 | `Remainder` | `string` | パースできなかった残余文字列 |

@@ -26,7 +26,7 @@ var service = provider.GetRequiredService<IAddressService>();
 var options = new AddressParseOptions { SplitRemainder = true };
 
 var sw = Stopwatch.StartNew();
-var full = new Tally();
+var full = new Tally(keepComplete: every > 1);
 var withCounty = new Tally();
 var noCounty = new Tally();
 
@@ -80,7 +80,7 @@ foreach (var (pref, counts) in full.ByPrefecture.OrderBy(p => (double)p.Value[(i
 
 File.WriteAllText(Path.Combine(outDir, "report.md"), report.ToString());
 foreach (var (_, file, tally) in targets) {
-    foreach (var outcome in Enum.GetValues<Outcome>().Where(o => o != Outcome.Complete)) {
+    foreach (var outcome in Enum.GetValues<Outcome>().Where(o => o != Outcome.Complete || (every > 1 && tally == full))) {
         File.WriteAllLines(
             Path.Combine(outDir, $"{file}-{outcome}.tsv"),
             tally.Rows(outcome).Select(r => string.Join('\t', r)).Order(StringComparer.Ordinal).Prepend("入力\t市区町村コード\tCity\tTown\tKoaza\tStreet\tBlock\tRemainder"));
@@ -100,8 +100,8 @@ static string Label(Outcome outcome) => outcome switch {
 /// <summary>解析結果の分類。先に当てはまったものに数える。</summary>
 internal enum Outcome { Complete, CityNotFound, WrongCity, TownNotFound, BlockNotFound }
 
-/// <summary>分類ごとの件数と、番地まで取れなかった行。</summary>
-internal sealed class Tally {
+/// <summary>分類ごとの件数と、番地まで取れなかった行（<paramref name="keepComplete"/> なら取れた行も）。</summary>
+internal sealed class Tally(bool keepComplete = false) {
     private readonly ConcurrentDictionary<Outcome, ConcurrentBag<string[]>> _rows = new();
     private readonly long[] _counts = new long[Enum.GetValues<Outcome>().Length];
 
@@ -113,7 +113,7 @@ internal sealed class Tally {
     public void Add(Outcome outcome, string prefecture, string[] row) {
         Interlocked.Increment(ref this._counts[(int)outcome]);
         Interlocked.Increment(ref this.ByPrefecture.GetOrAdd(prefecture, _ => new long[this._counts.Length])[(int)outcome]);
-        if (outcome != Outcome.Complete) {
+        if (keepComplete || outcome != Outcome.Complete) {
             this._rows.GetOrAdd(outcome, _ => []).Add(row);
         }
     }
