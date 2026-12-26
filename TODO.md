@@ -111,7 +111,7 @@ JaAddress を、[JaEntityName](https://github.com/k14a/JaEntityName)・HoujinBan
 - [x] 4. 異体字マップを JaEntityName と同じ対応表にする（2026-12-26、`feature/share-variant-chars`）
 - [x] 評価で見つかった、番地まで取れない住所のうち主なものに対応する（2026-12-26。残りは下の「評価で見つかった課題」）
 - [ ] 0.4.0 としてリリースする
-- [ ] Python 版を作る（次の TODO）
+- [x] Python 版を作る（次の TODO。配布の方法だけ未決定）
 
 ### 評価で見つかった課題
 
@@ -138,14 +138,16 @@ JaEntityName（`python/`）と HoujinBangou（`houjin-bangou-py`）には Python
 - C# 版を正とする。変更は C# 版で先に行い、同じ入力に同じ結果を返すことを共有のテストケースと全件データで確かめる。
 - 住所データは C# 版の DataBuilder と同じ形式のフォルダを読む。.NET がない環境でも使えるよう、データを取得するコマンドも Python 版に入れる。
 - 処理速度の目標は決めない。HoujinBangou の Python 版は C# 版の約 6 倍の時間がかかっているので、全件データの処理には C# 版を案内する。
+  作った版は 1 秒あたり約 15,000 件（住所データの読み込みを含む）だった。
 
 ### 対応内容
 
-- [ ] 1. 共有のテストケースを作る：`AddressServiceTests` 等の入力と期待値を `tests/fixtures/cases.json` に移し、C# 版のテストもそこから読む
-- [ ] 2. 解析の本体を移植する（`parse`・`parse_with_reason`、`AddressParseOptions` と同じ設定、異体字とヶ・ケの畳み込み、補正、小字）
-- [ ] 3. 都道府県・市区町村・町字の一覧と、住所データを取得するコマンド（`--pref`・`--archive` を含む）を移植する
-- [ ] 4. CI に Python 版のテストを加える
-- [ ] 5. 全件データの 1% を C# 版と Python 版で解析し、結果が一致することを確かめる
-- [ ] 6. README を書き、C# 版と同じ版番号で配布する（PyPI に出すか、JaEntityName のように GitHub Release に添付するかは、そのとき決める）
+- [x] 1. 共有のテストケースを作る：`AddressServiceTests` 等の入力と期待値を `tests/fixtures/cases.json` に移し、C# 版のテストもそこから読む。C# 版の既存のテストは残し、同じケースを `SharedCasesTests` でも確かめる（2026-12-26、`feature/python`）
+- [x] 2. 解析の本体を移植する（`parse`・`parse_with_reason`、`AddressParseOptions` と同じ設定、異体字とヶ・ケの畳み込み、補正、小字）（2026-12-26、`feature/python`）
+- [x] 3. 都道府県・市区町村・町字の一覧と、住所データを取得するコマンド（`--pref`・`--archive` を含む）を移植する（2026-12-26、`feature/python`）
+- [x] 4. CI に Python 版のテストを加える（`.github/workflows/python.yml`）（2026-12-26、`feature/python`）
+- [x] 5. 全件データの 1% を C# 版と Python 版で解析し、結果が一致することを確かめる。法人番号の全件データから 252,751 件（5%）を抜き出して解析し、すべて一致した（`SplitRemainder`・`FoldItaiji` を有効にした場合）（2026-12-26、`feature/python`）
+- [x] 6. README を書く（2026-12-26、`feature/python`）
+- [ ] 7. C# 版と同じ版番号で配布する（PyPI に出すか、JaEntityName のように GitHub Release に添付するかは、そのとき決める）
 
 Web API（`JaAddress.Api`）は移植しない。

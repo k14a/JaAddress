@@ -3,8 +3,8 @@ name: CI
 on:
   push:
     branches: [ "main", "develop" ]
+  # 積み重ねたプルリクエスト（別のブランチが宛先）でも走らせるため、宛先を絞らない
   pull_request:
-    branches: [ "main", "develop" ]
 
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true

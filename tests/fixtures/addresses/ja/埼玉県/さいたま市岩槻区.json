@@ -1,0 +1,7 @@
+{
+  "data": [
+    {"oaza_cho": "古ケ場", "chome": null, "chome_n": null, "koaza": null, "rsdt": false, "point": [139.7, 35.9]},
+    {"oaza_cho": "古ケ場", "chome": "一丁目", "chome_n": 1, "koaza": null, "rsdt": true, "point": [139.7, 35.9]},
+    {"oaza_cho": "古ケ場", "chome": "二丁目", "chome_n": 2, "koaza": null, "rsdt": true, "point": [139.7, 35.9]}
+  ]
+}

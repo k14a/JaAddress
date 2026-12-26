@@ -1,0 +1,56 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "ja-address"
+version = "0.3.0"
+description = "日本の住所を都道府県・市区町村・町字・丁目・番地に分けて正規化するライブラリ"
+readme = "README.md"
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+authors = [{ name = "k14a" }]
+keywords = ["japan", "japanese", "address", "normalize", "geolonia"]
+classifiers = [
+    "Natural Language :: Japanese",
+    "Programming Language :: Python :: 3",
+    "Programming Language :: Python :: 3 :: Only",
+    "Topic :: Text Processing :: Linguistic",
+    "Typing :: Typed",
+]
+
+[project.scripts]
+ja-address-data = "ja_address._data_builder:main"
+
+[project.urls]
+Repository = "https://github.com/k14a/JaAddress"
+Changelog = "https://github.com/k14a/JaAddress/blob/main/CHANGELOG.md"
+
+[dependency-groups]
+dev = ["mypy>=1.18", "pytest>=8.4", "ruff>=0.14"]
+
+# C# 版の異体字マップ（src/JaAddress.Core/Resources/itaiji.tsv）をパッケージに入れる
+[tool.hatch.build.hooks.custom]
+
+[tool.hatch.build.targets.sdist]
+only-include = ["src", "tests", "hatch_build.py"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/ja_address"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = ["--strict-markers", "--strict-config"]
+
+[tool.mypy]
+strict = true
+files = ["src", "tests"]
+
+[tool.ruff]
+line-length = 120
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "RUF"]
+# 日本語の文字列や文書で使う全角の文字を、紛らわしい文字として扱わない
+ignore = ["RUF001", "RUF002", "RUF003"]

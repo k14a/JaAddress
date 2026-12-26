@@ -16,6 +16,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `AddressParseResult.KyotoStreet`：京都市の住所で町字の前に書かれた通り名（`烏丸通四条下る` 等）を読み取り、その後ろを町字・番地として分割する。
   従来は町字が取れないか、通り名の先頭を町字（`烏丸` 等）として読んでいた。API の `/parse` 応答と TSV 出力（最後の列）に `kyotoStreet` を追加。
+- Python 版（[`python/`](python/README.md)、パッケージ名 `ja-address`）。C# 版と同じ入力に同じ結果を返す。住所データを取得する `ja-address-data` コマンドを含む。
+  PyPI にはまだ公開していない。
 
 ### Changed
 
@@ -28,6 +30,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 
+- 住所と辞書の照合が、実行環境の言語設定に左右される比較（`string.StartsWith` の既定）になっていたのを、文字コードどおりの比較に直した。
+  互換漢字（U+FA10 の「塚」等）で書かれた住所は、これまでどおり通常の漢字の町字に一致する。このとき Remainder と、辞書にない小字（Koaza）の互換漢字も通常の漢字になる。
 - `NormalizeNumber=true` で、町字名や建物名の長音（ー）まで `-` に変わる問題を修正。`流通センター`・`ユーカリが丘` 等の町字が見つからず、
   Remainder の建物名も `サンプルタワ-` のようになっていた。長音は、番地の区切りとして数字の間などに書かれたものだけを変換する。
 - .NET 11 で実行したとき、緯度・経度に余分な端数が付く問題を修正（`139.6917` が `139.69169999999999731699062977` になっていた）。
