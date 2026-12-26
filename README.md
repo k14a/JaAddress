@@ -1,8 +1,10 @@
 # JaAddress
 
-日本の住所を正規化・分解する .NET ライブラリ（.NET 8 以降）。
+日本の住所を正規化・分解する .NET ライブラリ（.NET 10 以降）。JaAddress 0.3.0 は .NET 8 にも対応しています。
 
 [geolonia/normalize-japanese-addresses](https://github.com/geolonia/normalize-japanese-addresses) の C# 移植版。
+
+Python 版（`ja-address`、Python 3.11 以降）は [`python/`](python/README.md) にあります。同じ入力に同じ結果を返します。[GitHub Release](https://github.com/k14a/JaAddress/releases) で配布しています。
 
 ## 機能
 
@@ -31,7 +33,7 @@ dotnet add package JaAddress
 
 #### dotnet tool を使う場合
 
-[JaAddress.DataBuilder](https://www.nuget.org/packages/JaAddress.DataBuilder) は dotnet tool として公開しています（.NET 8 以降のランタイムで動作）。
+[JaAddress.DataBuilder](https://www.nuget.org/packages/JaAddress.DataBuilder) は dotnet tool として公開しています（.NET 10 以降のランタイムで動作）。
 
 ```bash
 dotnet tool install -g JaAddress.DataBuilder
@@ -177,6 +179,8 @@ public class MyService(IAddressService addressService) {
 | `Prefecture` | `Prefecture` | 都道府県 |
 | `City` | `City` | 市区町村（`Name` は完全名: `泉南郡熊取町`、`大阪市北区` など） |
 | `Town` | `Town?` | 町字（`SplitRemainder=true` 時のみセット） |
+| `KyotoStreet` | `string?` | 京都市の通り名（例: `烏丸通四条下る`）。町字の前に書かれている場合のみ |
+| `Koaza` | `string?` | 小字・地番の冠称（例: `字大地内`、`甲`、`イ部`） |
 | `Street` | `string?` | 丁目（例: `1丁目`） |
 | `Block` | `string?` | 番地（例: `2-3`） |
 | `Remainder` | `string` | パースできなかった残余文字列 |
@@ -263,6 +267,7 @@ dotnet run --project src/JaAddress.Api
 | `JaAddress.Core` | classlib | 実装の中心。`IAddressService`・モデル・DI 登録 |
 | `JaAddress.Api` | webapi | ASP.NET Core Minimal API |
 | `JaAddress.DataBuilder` | console | Geolonia API からデータを取得する CLI |
+| `python/` | Python パッケージ | Python 版の `ja-address` |
 
 ---
 

@@ -1,0 +1,81 @@
+name: python
+
+on:
+  push:
+    branches: [main, develop]
+  pull_request:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    working-directory: python
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.11'
+
+      - name: Install
+        run: |
+          python -m pip install --upgrade pip
+          python -m pip install --editable . --group dev
+
+      - name: Lint
+        run: |
+          ruff check .
+          ruff format --check .
+          mypy
+
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.14'
+
+      # sdist を作り、その sdist から wheel を作る（異体字マップが sdist にも入っていることの確認を兼ねる）
+      - name: Build
+        run: |
+          python -m pip install build
+          python -m build
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: python-dist
+          path: python/dist/
+          if-no-files-found: error
+
+  # 配布するものと同じ wheel を入れてテストする
+  test:
+    needs: build
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python-version: ['3.11', '3.12', '3.13', '3.14', '3.15']
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: python-dist
+          path: python/dist/
+
+      - name: Install
+        run: python -m pip install pytest dist/*.whl
+
+      - name: Test
+        run: python -m pytest

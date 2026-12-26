@@ -13,6 +13,7 @@ internal static class ParseDtoMapper {
                 City       = result.City.DisplayName,
                 County     = result.City.County,
                 Town       = result.Town?.Name,
+                KyotoStreet = result.KyotoStreet,
                 Koaza      = result.Koaza,
                 Street     = result.Street,
                 Block      = result.Block,

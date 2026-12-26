@@ -4,10 +4,10 @@
     NuGet パッケージの共通情報。
     既定ではパッケージにせず、配布するプロジェクト（JaAddress.Core / JaAddress.DataBuilder）だけ IsPackable を true にする。
     Version はリリースのたびに更新する。公開ワークフロー（.github/workflows/publish.yml）は、
-    タグ（v0.3.0 など）とこの Version が一致しない場合は公開しない。
+    タグ（v0.4.0 など）とこの Version が一致しない場合は公開しない。
   -->
   <PropertyGroup>
-    <Version>0.3.0</Version>
+    <Version>0.4.0</Version>
     <Authors>k14a</Authors>
     <Copyright>Copyright (c) 2026 k14a</Copyright>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>

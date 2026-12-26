@@ -1,0 +1,12 @@
+{
+  "data": [
+    {"oaza_cho": "烏丸", "chome": null, "chome_n": null, "koaza": null, "rsdt": false, "point": null},
+    {"oaza_cho": "大和大路", "chome": null, "chome_n": null, "koaza": null, "rsdt": false, "point": null},
+    {"oaza_cho": "手洗水町", "chome": null, "chome_n": null, "koaza": null, "rsdt": false, "point": null},
+    {"oaza_cho": "小松町", "chome": null, "chome_n": null, "koaza": null, "rsdt": false, "point": null},
+    {"oaza_cho": "本町", "chome": null, "chome_n": null, "koaza": null, "rsdt": false, "point": null},
+    {"oaza_cho": "本町十三丁目", "chome": null, "chome_n": null, "koaza": null, "rsdt": false, "point": null},
+    {"oaza_cho": "下三栖町", "chome": null, "chome_n": null, "koaza": null, "rsdt": false, "point": null},
+    {"oaza_cho": "三栖町", "chome": null, "chome_n": null, "koaza": null, "rsdt": false, "point": null}
+  ]
+}

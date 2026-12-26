@@ -1,0 +1,30 @@
+{
+  "data": [
+    {"oaza_cho": "大字吉野山", "chome": null, "chome_n": null, "koaza": null, "rsdt": false, "point": [135.859, 34.3653]},
+    {"oaza_cho": "大字六田", "chome": null, "chome_n": null, "koaza": null, "rsdt": false, "point": [135.862, 34.401]},
+    {"oaza_cho": "大字六田", "chome": null, "chome_n": null, "koaza": "字大地内", "rsdt": false, "point": null},
+    {"oaza_cho": "大字六田", "chome": null, "chome_n": null, "koaza": "字大地", "rsdt": false, "point": null},
+    {"oaza_cho": "大字六田", "chome": null, "chome_n": null, "koaza": "字宮前", "rsdt": false, "point": null},
+    {"oaza_cho": "大字六田", "chome": null, "chome_n": null, "koaza": "字東", "rsdt": false, "point": null},
+    {"oaza_cho": "大字六田", "chome": null, "chome_n": null, "koaza": "中島", "rsdt": false, "point": null},
+    {"oaza_cho": "大字本城", "chome": null, "chome_n": null, "koaza": null, "rsdt": false, "point": [135.86, 34.37]},
+    {"oaza_cho": "本城", "chome": "一丁目", "chome_n": 1, "koaza": null, "rsdt": true, "point": [135.8601, 34.3701]},
+    {"oaza_cho": "本城東", "chome": "一丁目", "chome_n": 1, "koaza": null, "rsdt": true, "point": [135.8602, 34.3702]},
+    {"oaza_cho": "本城東", "chome": "二丁目", "chome_n": 2, "koaza": null, "rsdt": true, "point": [135.8603, 34.3703]},
+    {"oaza_cho": "美園二条", "chome": "一丁目", "chome_n": 1, "koaza": null, "rsdt": true, "point": null},
+    {"oaza_cho": "北一条西", "chome": "二丁目", "chome_n": 2, "koaza": null, "rsdt": true, "point": null},
+    {"oaza_cho": "古町通五番町", "chome": null, "chome_n": null, "koaza": null, "rsdt": false, "point": null},
+    {"oaza_cho": "平和通", "chome": null, "chome_n": null, "koaza": "十一丁目北", "rsdt": false, "point": null},
+    {"oaza_cho": "平和通", "chome": null, "chome_n": null, "koaza": "十一丁目南", "rsdt": false, "point": null},
+    {"oaza_cho": "村崎野", "chome": null, "chome_n": null, "koaza": null, "rsdt": false, "point": null},
+    {"oaza_cho": "村崎野", "chome": null, "chome_n": null, "koaza": "１地割", "rsdt": false, "point": null},
+    {"oaza_cho": "村崎野", "chome": null, "chome_n": null, "koaza": "１４地割", "rsdt": false, "point": null},
+    {"oaza_cho": "北崎町", "chome": null, "chome_n": null, "koaza": null, "rsdt": false, "point": null},
+    {"oaza_cho": "北崎町", "chome": "一丁目", "chome_n": 1, "koaza": null, "rsdt": true, "point": null},
+    {"oaza_cho": "北崎町", "chome": null, "chome_n": null, "koaza": "井田", "rsdt": false, "point": null},
+    {"oaza_cho": "来迎寺", "chome": null, "chome_n": null, "koaza": null, "rsdt": false, "point": null},
+    {"oaza_cho": "来迎寺", "chome": null, "chome_n": null, "koaza": "八反田", "rsdt": false, "point": null},
+    {"oaza_cho": "蔵前町", "chome": "二丁目", "chome_n": 2, "koaza": null, "rsdt": true, "point": null},
+    {"oaza_cho": "蔵前町二丁", "chome": null, "chome_n": null, "koaza": null, "rsdt": false, "point": null}
+  ]
+}

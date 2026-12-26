@@ -1,5 +1,7 @@
 using System.Buffers;
 using System.Collections.Concurrent;
+using System.Collections.Frozen;
+using System.Globalization;
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.RegularExpressions;
@@ -46,8 +48,8 @@ internal sealed partial class AddressService(
             .Select(p => new Prefecture {
                 Code = p.Code,
                 Name = p.Pref,
-                Latitude = p.Point.Length > 1 ? (decimal)p.Point[1] : 0m,
-                Longitude = p.Point.Length > 0 ? (decimal)p.Point[0] : 0m,
+                Latitude = p.Point.Length > 1 ? p.Point[1] : 0m,
+                Longitude = p.Point.Length > 0 ? p.Point[0] : 0m,
             })
             .ToList()
             .AsReadOnly();
@@ -77,8 +79,8 @@ internal sealed partial class AddressService(
                        c.City,
                 County = c.County,
                 Ward = c.Ward,
-                Latitude = c.Point.Length > 1 ? (decimal)c.Point[1] : 0m,
-                Longitude = c.Point.Length > 0 ? (decimal)c.Point[0] : 0m,
+                Latitude = c.Point.Length > 1 ? c.Point[1] : 0m,
+                Longitude = c.Point.Length > 0 ? c.Point[0] : 0m,
             })
             .ToList()
             .AsReadOnly();
@@ -135,14 +137,14 @@ internal sealed partial class AddressService(
         // 辞書は名前ごとにヶ・ケが混在する（"古ケ場"・"三ヶ尻"、"茅ヶ崎市"・"鎌ケ谷市"）ため、入力の表記と一致しないと町字・市区町村が取れない。
         // いずれも 1 文字 → 1 文字の置換なので、以降のオフセット計算（*.Length による slice）は影響を受けない。
         var foldItaiji = this._itaijiFolder.Enabled && (options.FoldItaiji ?? true);
-        Func<string, string> fold = foldItaiji ? s => FoldSmallKe(this._itaijiFolder.Fold(s)) : FoldSmallKe;
+        Func<string, string> fold = foldItaiji ? s => FoldCharacters(this._itaijiFolder.Fold(s)) : FoldCharacters;
         input = fold(input);
 
         // 都道府県を特定
         var prefectures = await this.GetPrefecturesAsync(ct);
 
         if (!options.BestEffort) {
-            var prefecture = prefectures.FirstOrDefault(p => input.StartsWith(fold(p.Name)));
+            var prefecture = prefectures.FirstOrDefault(p => input.StartsWith(fold(p.Name), StringComparison.Ordinal));
             if (prefecture is null) {
                 this._logger.LogDebug("都道府県を特定できませんでした: {Address}", address);
                 return AddressParseOutcome.Failure(AddressParseFailureReason.PrefectureNotFound);
@@ -208,11 +210,11 @@ internal sealed partial class AddressService(
         // 島名のあとに町村名が続けば島名を読み飛ばし、町村名がなければ（"八丈島三根…"）島名を町村名に置き換えて補正として扱う
         var islandCorrected = false;
         foreach (var (islandPref, island, islandCity) in IslandNames) {
-            if (prefecture.Name != islandPref || !afterPref.StartsWith(fold(island))) {
+            if (prefecture.Name != islandPref || !afterPref.StartsWith(fold(island), StringComparison.Ordinal)) {
                 continue;
             }
             var afterIsland = afterPref[island.Length..];
-            if (afterIsland.StartsWith(fold(islandCity))) {
+            if (afterIsland.StartsWith(fold(islandCity), StringComparison.Ordinal)) {
                 afterPref = afterIsland;
             } else {
                 afterPref = fold(islandCity) + afterIsland;
@@ -226,7 +228,7 @@ internal sealed partial class AddressService(
         var cities = await this.GetCitiesAsync(prefecture.Name, ct);
         var city = cities
             .OrderByDescending(c => c.DisplayName.Length)
-            .FirstOrDefault(c => afterPref.StartsWith(fold(c.DisplayName)));
+            .FirstOrDefault(c => afterPref.StartsWith(fold(c.DisplayName), StringComparison.Ordinal));
 
         var corrected = islandCorrected;
         Town? correctedTown = null;
@@ -236,31 +238,33 @@ internal sealed partial class AddressService(
             city = cities
                 .Where(c => c.Ward is not null)
                 .OrderByDescending(c => c.Ward!.Length)
-                .FirstOrDefault(c => afterPref.StartsWith(fold(c.Ward!)));
+                .FirstOrDefault(c => afterPref.StartsWith(fold(c.Ward!), StringComparison.Ordinal));
             if (city is not null) {
                 corrected = true;
                 this._logger.LogDebug("区名省略を補正しました: {Ward} → {DisplayName}", city.Ward, city.DisplayName);
             }
         }
 
-        // 補正2: city完全省略 "西新宿…" → 町字から市区町村を逆引き
+        // 補正2: county省略 "熊取町…" → county なしで市区町村をマッチして補完
+        // 町字からの逆引き（補正3）より先に調べる。同じ都道府県に、町村名と同じ・町村名の前半と同じ町字（奈良県橿原市の "川西町"、
+        // 北葛城郡王寺町の "王寺" 等）があると、逆引きが先に一致して別の市区町村になったり、町村名の一部を町字として読んだりするため
+        if (city is null) {
+            city = cities
+                .Where(c => c.County is not null)
+                .OrderByDescending(c => c.Name.Length - c.County!.Length)
+                .FirstOrDefault(c => afterPref.StartsWith(fold(c.Name[c.County!.Length..]), StringComparison.Ordinal));
+            if (city is not null) {
+                corrected = true;
+                this._logger.LogDebug("郡名省略を補正しました: {City}", city.DisplayName);
+            }
+        }
+
+        // 補正3: city完全省略 "西新宿…" → 町字から市区町村を逆引き
         if (city is null) {
             (city, correctedTown) = await this.FindCityByTownAsync(prefecture.Name, afterPref, cities, fold, ct);
             if (city is not null) {
                 corrected = true;
                 this._logger.LogDebug("市区町村省略を補正しました: {Town} → {City}", correctedTown!.Name, city.DisplayName);
-            }
-        }
-
-        // 補正3: county省略 "熊取町…" → county なしで市区町村をマッチして補完
-        if (city is null) {
-            city = cities
-                .Where(c => c.County is not null)
-                .OrderByDescending(c => c.Name.Length - c.County!.Length)
-                .FirstOrDefault(c => afterPref.StartsWith(fold(c.Name[c.County!.Length..])));
-            if (city is not null) {
-                corrected = true;
-                this._logger.LogDebug("郡名省略を補正しました: {City}", city.DisplayName);
             }
         }
 
@@ -292,12 +296,19 @@ internal sealed partial class AddressService(
         // city逆引き補正時はすでに town が確定しているため再検索しない
         Town? town;
         int consumedTownLength;
+        string? kyotoStreet = null;
         if (correctedTown is not null) {
             town = correctedTown;
             consumedTownLength = town.Name.Length;
         } else {
             var towns = await this.GetTownsAsync(prefecture.Name, city.Name, ct);
-            (town, consumedTownLength) = FindTown(remainder, towns, options.NormalizeOaza, fold);
+            (town, consumedTownLength) = (null, 0);
+            if (city.Name.StartsWith("京都市", StringComparison.Ordinal)) {
+                (town, consumedTownLength, kyotoStreet) = FindTownAfterKyotoStreet(remainder, towns, options.NormalizeOaza, fold);
+            }
+            if (town is null) {
+                (town, consumedTownLength) = FindTown(remainder, towns, options.NormalizeOaza, fold);
+            }
         }
 
         if (town is null) {
@@ -317,10 +328,15 @@ internal sealed partial class AddressService(
         // 1 文字町字での過剰消費を避けるため 2 文字以上の町名のみ対象とする。
         var foldedTownName = fold(town.Name);
         if (foldedTownName.Length >= 2) {
-            while (afterTown.StartsWith(foldedTownName)) {
+            while (afterTown.StartsWith(foldedTownName, StringComparison.Ordinal)) {
                 this._logger.LogDebug("重複した町名 {Town} を読み飛ばしました", town.Name);
                 afterTown = afterTown[foldedTownName.Length..];
             }
+        }
+
+        // 辞書では "町" の付かない町字を "町" 付きで書いた住所（辞書 "中里" ↔ 入力 "中里町1-2"）は、直後に数字が続く場合だけ "町" を読み飛ばす
+        if (afterTown.Length > 1 && afterTown[0] == '町' && afterTown[1] is >= '0' and <= '9' && !town.Name.EndsWith('町')) {
+            afterTown = afterTown[1..];
         }
 
         // 丁目名をデータから引くために生エントリを使う（GetTownsAsync 内でキャッシュ済み）
@@ -355,14 +371,14 @@ internal sealed partial class AddressService(
             preferNumberedKoaza = rest.Length == 0 || !string.IsNullOrEmpty(s) || !string.IsNullOrEmpty(b);
         }
         if (preferNumberedKoaza || (string.IsNullOrEmpty(street) && string.IsNullOrEmpty(block))) {
-            var explicitMatch = Regex.Match(afterTown, @"^字[^0-9\-\s　]+?(?=[0-9])");
-            var prefixMatch = Regex.Match(afterTown, "^[甲乙丙丁戊己庚辛壬癸](?=[0-9])");
+            var explicitMatch = Regex.Match(afterTown, @"^字[^0-9\-\s　]+?(?=[0-9]|第[0-9]+(?:号[0-9]+)?番)");
+            var prefixMatch = Regex.Match(afterTown, "^(?<koaza>[甲乙丙丁戊己庚辛壬癸]|[ァ-ヴ]部?)の?(?=[0-9])");
 
             // 採用順：
             // 1. 辞書の小字で、直後に丁目・番地が続くか住所がそこで終わるもの（数字を含む小字は常に）
             //    （「字」の付かない小字は建物名等の先頭と偶然一致しうるため、この条件を満たす場合のみ採用する）
             // 2. 辞書にない "字○○" で、直後に数字が続くもの（辞書の小字が "字○○" の前半だけに一致した場合もこちらを優先する）
-            // 3. 地番の冠称（"甲680"・"庚154-2" の甲・庚 等）で、直後に数字が続くもの
+            // 3. 地番の冠称（"甲680"・"庚154-2" の甲・庚、石川県の "イ部42"・"ヘの6"、島根県の "ロ414" 等）で、直後に数字が続くもの
             // 4. 「字」で始まる辞書の小字（直後が建物名等でも採用する）
             (string Koaza, string AfterKoaza, string Street, string Block, string Tail)? accepted = null;
             if (dictionaryMatch.Koaza is not null) {
@@ -380,7 +396,7 @@ internal sealed partial class AddressService(
             if (accepted is null && prefixMatch.Success) {
                 var rest = afterTown[prefixMatch.Length..];
                 var (s, b, t) = SplitStreetBlock(rest, NoChomeEntries);
-                accepted = (prefixMatch.Value, rest, s, b, t);
+                accepted = (prefixMatch.Groups["koaza"].Value, rest, s, b, t);
             }
             if (accepted is null && dictionaryMatch.Koaza is not null && afterTown.StartsWith('字')) {
                 var rest = afterTown[dictionaryMatch.ConsumedLength..];
@@ -399,6 +415,7 @@ internal sealed partial class AddressService(
             Corrected = corrected,
             Offset = offset,
             Town = town,
+            KyotoStreet = kyotoStreet,
             Koaza = koaza,
             Street = string.IsNullOrEmpty(street) ? null : street,
             Block = string.IsNullOrEmpty(block) ? null : block,
@@ -444,7 +461,7 @@ internal sealed partial class AddressService(
             var town = towns
                 .Where(t => t.Name.Length >= 2)
                 .OrderByDescending(t => t.Name.Length)
-                .FirstOrDefault(t => input.StartsWith(fold(t.Name)));
+                .FirstOrDefault(t => input.StartsWith(fold(t.Name), StringComparison.Ordinal));
             if (town is not null) {
                 return (city, town);
             }
@@ -480,27 +497,48 @@ internal sealed partial class AddressService(
         return occurrences.OrderBy(o => o.Offset).ToList();
     }
 
-    /// <summary>小書きのヶ・ヵ（片仮名）・ゖ（平仮名）をケに畳み込む（"古ヶ場" → "古ケ場"）。1 文字 → 1 文字の置換。</summary>
-    private static string FoldSmallKe(string value) {
-        if (value.AsSpan().IndexOfAny(SmallKe) < 0) {
+    /// <summary>
+    /// 異体字マップの設定によらず、同じ字として扱う文字を畳み込む。1 文字 → 1 文字の置換。
+    /// 小書きのヶ・ヵ（片仮名）・ゖ（平仮名）はケに（"古ヶ場" → "古ケ場"）、CJK 互換漢字は Unicode で同じ字とされる通常の漢字にする（U+FA10 → "塚"）。
+    /// </summary>
+    private static string FoldCharacters(string value) {
+        if (value.AsSpan().IndexOfAny(FoldedCharacters) < 0) {
             return value;
         }
         return string.Create(value.Length, value, static (span, src) => {
             for (var i = 0; i < src.Length; i++) {
-                span[i] = SmallKe.Contains(src[i]) ? 'ケ' : src[i];
+                span[i] = CharacterFolds.GetValueOrDefault(src[i], src[i]);
             }
         });
     }
 
-    private static readonly SearchValues<char> SmallKe = SearchValues.Create("ヶヵゖ");
+    private static readonly FrozenDictionary<char, char> CharacterFolds = CreateCharacterFolds();
+    private static readonly SearchValues<char> FoldedCharacters = SearchValues.Create([.. CharacterFolds.Keys]);
 
-    /// <summary>全角数字・ハイフン類を半角に正規化する。</summary>
+    private static FrozenDictionary<char, char> CreateCharacterFolds() {
+        var folds = new Dictionary<char, char> { ['ヶ'] = 'ケ', ['ヵ'] = 'ケ', ['ゖ'] = 'ケ' };
+        for (var c = '\uF900'; c <= '\uFAFF'; c++) {
+            // 未割り当ての文字と、変換先がサロゲートペアになる文字は対象にしない
+            if (char.GetUnicodeCategory(c) == UnicodeCategory.OtherLetter
+                && c.ToString().Normalize() is [var normalized] && normalized != c) {
+                folds[c] = normalized;
+            }
+        }
+        return folds.ToFrozenDictionary();
+    }
+
+    /// <summary>
+    /// 全角数字・ハイフン類を半角に正規化する。長音（ー）は、番地の区切りの代わりに書かれたもの（"2ー3"・"1丁目ー2"）だけをハイフンにし、
+    /// 名前の一部（"流通センター"）はそのまま残す。
+    /// </summary>
     private static string NormalizeNumber(string input) {
         var result = string.Create(input.Length, input, (span, src) => {
             for (var i = 0; i < src.Length; i++) {
                 span[i] = src[i] switch {
                     >= '０' and <= '９' => (char)(src[i] - '０' + '0'),
-                    '－' or '―' or '‐' or '–' or '−' or 'ー' => '-',
+                    '－' or '―' or '‐' or '–' or '−' => '-',
+                    'ー' when i > 0 && i + 1 < src.Length && char.IsDigit(src[i + 1])
+                        && (char.IsDigit(src[i - 1]) || src[i - 1] is '目' or '番' or '地' or '号') => '-',
                     _ => src[i],
                 };
             }
@@ -520,8 +558,8 @@ internal sealed partial class AddressService(
                     PrefectureName = prefName,
                     CityName = cityName,
                     Name = g.Key,
-                    Latitude = pt is { Length: > 1 } ? (decimal)pt[1] : null,
-                    Longitude = pt is { Length: > 0 } ? (decimal)pt[0] : null,
+                    Latitude = pt is { Length: > 1 } ? pt[1] : null,
+                    Longitude = pt is { Length: > 0 } ? pt[0] : null,
                 };
             })
             .ToList()
@@ -605,8 +643,8 @@ internal sealed partial class AddressService(
             foreach (var name in NameVariants(t.Name)) {
                 var foldedName = fold(name);
                 var consumed =
-                    remainder.StartsWith(foldedName) ? name.Length :
-                    normalizeOaza && foldedName.Length > 2 && foldedName.StartsWith("大字") && remainder.StartsWith(foldedName[2..]) ? name.Length - 2 :
+                    remainder.StartsWith(foldedName, StringComparison.Ordinal) ? name.Length :
+                    normalizeOaza && foldedName.Length > 2 && foldedName.StartsWith("大字", StringComparison.Ordinal) && remainder.StartsWith(foldedName[2..], StringComparison.Ordinal) ? name.Length - 2 :
                     0;
                 // "N丁" で終わる町字（堺市の "蔵前町二丁" 等）が "蔵前町2丁目" の "丁目" の途中まで一致した場合は採用しない（町字 "蔵前町"＋2丁目とする）
                 if (consumed > 0 && name.EndsWith('丁') && remainder.Length > consumed && remainder[consumed] == '目') {
@@ -619,6 +657,35 @@ internal sealed partial class AddressService(
         }
         return (best, bestConsumed);
     }
+
+    /// <summary>
+    /// 京都市の通り名（"烏丸通四条下る"・"一条通御前通西入2丁目"）を読み飛ばして、その後ろの町字を探す。
+    /// 通り名は辞書にない。通り名の先頭が町字と同じことがある（"烏丸"・"竹屋町" 等）ため、通常の町字の検索より先に調べる。
+    /// 方向（上る・下る・西入・東入 等）が複数ある場合は、後ろのものから順に、直後に町字が続くものを採用する。
+    /// 戻り値の ConsumedLength は通り名を含めて入力から消費した文字数。見つからなければ Town は null。
+    /// </summary>
+    private static (Town? Town, int ConsumedLength, string? Street) FindTownAfterKyotoStreet(
+        string remainder, IReadOnlyList<Town> towns, bool normalizeOaza, Func<string, string> fold) {
+
+        foreach (var direction in KyotoDirectionPattern().Matches(remainder).Reverse()) {
+            // 方向の後ろに、通りの側の丁目が付くことがある（"大和大路通四条下る四丁目小松町"）。
+            // "本町十三丁目" のように町字の前に付かないものは、丁目を読み飛ばさずに一致する
+            var start = direction.Index + direction.Length;
+            foreach (var skip in new[] { 0, KyotoStreetChomePattern().Match(remainder[start..]).Length }) {
+                var (town, consumed) = FindTown(remainder[(start + skip)..], towns, normalizeOaza, fold);
+                if (town is not null) {
+                    return (town, start + skip + consumed, remainder[..(start + skip)]);
+                }
+            }
+        }
+        return (null, 0, null);
+    }
+
+    [GeneratedRegex("(?<=.)(?:上る|上ル|上がる|下る|下ル|下がる|[東西南北]入る|[東西南北]入ル|[東西南北]入)")]
+    private static partial Regex KyotoDirectionPattern();
+
+    [GeneratedRegex("^(?:[0-9]+|[一二三四五六七八九十]+)丁目")]
+    private static partial Regex KyotoStreetChomePattern();
 
     private static readonly IReadOnlyList<TownEntry> NoChomeEntries = [];
 
@@ -686,9 +753,9 @@ internal sealed partial class AddressService(
             foreach (var variant in NameVariants(name)) {
                 var normalizedName = normalize(variant);
                 var consumed =
-                    input.StartsWith(normalizedName) ? normalizedName.Length :
-                    normalizedName.Length > 1 && normalizedName.StartsWith('字') && input.StartsWith(normalizedName[1..]) ? normalizedName.Length - 1 :
-                    !normalizedName.StartsWith('字') && input.StartsWith("字" + normalizedName) ? normalizedName.Length + 1 :
+                    input.StartsWith(normalizedName, StringComparison.Ordinal) ? normalizedName.Length :
+                    normalizedName.Length > 1 && normalizedName.StartsWith('字') && input.StartsWith(normalizedName[1..], StringComparison.Ordinal) ? normalizedName.Length - 1 :
+                    !normalizedName.StartsWith('字') && input.StartsWith("字" + normalizedName, StringComparison.Ordinal) ? normalizedName.Length + 1 :
                     0;
                 if (consumed > bestConsumed) {
                     (best, bestConsumed) = (name, consumed);
@@ -731,7 +798,7 @@ internal sealed partial class AddressService(
                 var kanjiEntry = chomeEntries
                     .Where(e => e.Chome is not null)
                     .OrderByDescending(e => e.Chome!.Length)
-                    .FirstOrDefault(e => input.StartsWith(e.Chome!));
+                    .FirstOrDefault(e => input.StartsWith(e.Chome!, StringComparison.Ordinal));
                 if (kanjiEntry is not null) {
                     street = kanjiEntry.ChomeN.HasValue ? kanjiEntry.ChomeN.Value + "丁目" : kanjiEntry.Chome!;
                     afterStreet = input[kanjiEntry.Chome!.Length..].TrimStart('-', '－', '−', 'ー');
@@ -743,10 +810,15 @@ internal sealed partial class AddressService(
             return (street, string.Empty, string.Empty);
         }
 
+        // "第N号M番地" → "N-M番地"（福井県に多い）、"第N番地" → "N番地"。"第1号棟" 等は対象にしない
+        var blockInput = Regex.Replace(afterStreet, @"^第([0-9]+)号(?=[0-9]+(?:-[0-9]+)*番)", "$1-");
+        blockInput = Regex.Replace(blockInput, "^第(?=[0-9]+番)", "");
         // "N番(地?)M号?" → "N-M" に正規化（例: "1番20号" → "1-20"、"7番地5" → "7-5"）
-        var blockInput = Regex.Replace(afterStreet, @"^([0-9]+)番地?([0-9]+)号?", "$1-$2");
+        blockInput = Regex.Replace(blockInput, @"^([0-9]+(?:-[0-9]+)*)番地?([0-9]+)号?", "$1-$2");
         // "N番(地?)" 単独（後続数字なし）→ "N" に正規化して 番/番地 を除去
-        blockInput = Regex.Replace(blockInput, @"^([0-9]+)番地?", "$1");
+        blockInput = Regex.Replace(blockInput, @"^([0-9]+(?:-[0-9]+)*)番地?(?![0-9])", "$1");
+        // 枝番の "の"（"5番地の1"・"5番地ノ1の2"）→ "5-1"・"5-1-2"。"5番地の2階" のような階数は対象にしない
+        blockInput = Regex.Replace(blockInput, @"^[0-9]+(?:-[0-9]+)*(?:[のノ][0-9]+(?![0-9階FＦ]))+", m => Regex.Replace(m.Value, "[のノ]", "-"));
         // 番地と建物名を分離: "[0-9]+(-[0-9]+)*" を番地、残りを建物名等として返す
         var blockMatch = Regex.Match(blockInput, @"^([0-9]+(?:[-－−ー][0-9]+)*)(.*)$");
         if (blockMatch.Success) {
@@ -783,6 +855,7 @@ internal sealed partial class AddressService(
 
     // -------------------------------------------------------
     // 内部JSONモデル（DataBuilderのModelsとは分離）
+    // 座標は decimal で直接読む（double から変換すると、.NET 11 では 139.6917 が 139.69169999… になる）
     // -------------------------------------------------------
     private sealed class JaRootResponse {
         public List<JaPrefecture> Data { get; init; } = [];
@@ -790,7 +863,7 @@ internal sealed partial class AddressService(
     private sealed class JaPrefecture {
         public int Code { get; init; }
         public string Pref { get; init; } = string.Empty;
-        public double[] Point { get; init; } = [];
+        public decimal[] Point { get; init; } = [];
         public List<JaCity> Cities { get; init; } = [];
     }
     private sealed class JaCity {
@@ -798,7 +871,7 @@ internal sealed partial class AddressService(
         public string? County { get; init; }
         public string City { get; init; } = string.Empty;
         public string? Ward { get; init; }
-        public double[] Point { get; init; } = [];
+        public decimal[] Point { get; init; } = [];
     }
     private sealed class TownRootResponse {
         public List<TownEntry> Data { get; init; } = [];
@@ -816,6 +889,6 @@ internal sealed partial class AddressService(
         [JsonPropertyName("koaza")]
         public string? Koaza { get; init; }
 
-        public double[]? Point { get; init; }
+        public decimal[]? Point { get; init; }
     }
 }

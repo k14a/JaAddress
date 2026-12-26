@@ -3,7 +3,7 @@
 日本の住所文字列を、都道府県・市区町村・町字・丁目・番地に分けて正規化する .NET ライブラリです。
 [geolonia/normalize-japanese-addresses](https://github.com/geolonia/normalize-japanese-addresses) の C# 移植版です。
 
-- 対象: .NET 8 以降
+- 対象: .NET 10 以降（0.3.0 は .NET 8 にも対応）
 - 政令指定都市の区、郡に属する町村の正規化
 - 郡名・区名・市名の省略補正、「大字」の省略入力の照合
 - 全角数字・ハイフンの半角変換、異体字（旧字体）の畳み込み

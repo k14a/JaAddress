@@ -1,0 +1,10 @@
+{
+  "data": [
+    {"oaza_cho": "西新宿", "chome": "一丁目", "chome_n": 1, "koaza": null, "rsdt": true, "point": [139.6917, 35.6938]},
+    {"oaza_cho": "西新宿", "chome": "二丁目", "chome_n": 2, "koaza": null, "rsdt": true, "point": [139.692, 35.694]},
+    {"oaza_cho": "新宿", "chome": null, "chome_n": null, "koaza": null, "rsdt": false, "point": [139.7006, 35.692]},
+    {"oaza_cho": "歌舞伎町", "chome": "一丁目", "chome_n": 1, "koaza": null, "rsdt": true, "point": [139.7004, 35.6955]},
+    {"oaza_cho": "歌舞伎町", "chome": "二丁目", "chome_n": 2, "koaza": null, "rsdt": true, "point": [139.7005, 35.6956]},
+    {"oaza_cho": "戸塚町", "chome": null, "chome_n": null, "koaza": null, "rsdt": false, "point": null}
+  ]
+}

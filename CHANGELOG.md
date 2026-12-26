@@ -7,6 +7,46 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-26
+
+### Removed
+
+- **[破壊的変更]** .NET 8 対応。`JaAddress` と `JaAddress.DataBuilder` の対象は .NET 10 以降になる
+  （.NET 8 は 2026-11-10 に Microsoft のサポートが終了）。.NET 8 で使う場合は 0.3.0 を使う。
+
+### Added
+
+- `AddressParseResult.KyotoStreet`：京都市の住所で町字の前に書かれた通り名（`烏丸通四条下る` 等）を読み取り、その後ろを町字・番地として分割する。
+  従来は町字が取れないか、通り名の先頭を町字（`烏丸` 等）として読んでいた。API の `/parse` 応答と TSV 出力（最後の列）に `kyotoStreet` を追加。
+- Python 版（[`python/`](python/README.md)、パッケージ名 `ja-address`）。C# 版と同じ入力に同じ結果を返す。住所データを取得する `ja-address-data` コマンドを含む。
+  PyPI には公開せず、GitHub Release に wheel と sdist を添付する。
+- `SECURITY.md`：脆弱性の報告方法。
+
+### Changed
+
+- 枝番の「の」を番地に含める（`5番地の1` → Block「5-1」。従来は Block「5」で、`の1` が Remainder に残っていた）。
+- `第3号4番地`・`第4番地` を番地として読む（Block「3-4」・「4」）。福井県に多い書き方。
+- 地番の冠称として、甲・乙などに加えてカタカナ（`イ部6番地`・`ロ6番地`・`ハの6番地`）を Koaza に読む。石川県・島根県に多い書き方。
+- 辞書では「町」の付かない町字を「町」付きで書いた住所（辞書 `中里` ↔ 入力 `中里町1-2`）の番地が取れるようにした。
+- 既定の異体字マップを JaEntityName と同じ対応表にした（40字 → 430字）。`FoldItaiji=true` のときに `靱`/`靭`・`檜`/`桧`・`淵`/`渕` 等の
+  表記の違いも吸収する。字の追加・修正は JaEntityName の `data/variant-chars.json` で行い、`tools/update-itaiji.py` で取り込む。
+- Docker のベースイメージ（.NET 10）を更新。
+- `v*` のタグを push すると、nuget.org への公開に加えて、Python 版を添付した GitHub Release を作る。
+
+### Fixed
+
+- 住所と辞書の照合が、実行環境の言語設定に左右される比較（`string.StartsWith` の既定）になっていたのを、文字コードどおりの比較に直した。
+  互換漢字（U+FA10 の「塚」等）で書かれた住所は、これまでどおり通常の漢字の町字に一致する。このとき Remainder と、辞書にない小字（Koaza）の互換漢字も通常の漢字になる。
+- `NormalizeNumber=true` で、町字名や建物名の長音（ー）まで `-` に変わる問題を修正。`流通センター`・`ユーカリが丘` 等の町字が見つからず、
+  Remainder の建物名も `サンプルタワ-` のようになっていた。長音は、番地の区切りとして数字の間などに書かれたものだけを変換する。
+- .NET 11 で実行したとき、緯度・経度に余分な端数が付く問題を修正（`139.6917` が `139.69169999999999731699062977` になっていた）。
+  .NET 11 で `double` から `decimal` への変換が変わったため、住所データの座標を `decimal` で直接読む。
+- 郡名を省いた町村の住所が、別の市区町村や町村名の一部の町字として読まれる問題を修正。市区町村名の省略を町字から逆引きする補正より先に、
+  郡名の省略を補正する。例：`奈良県川西町結崎1-2` → City「磯城郡川西町」（従来は「橿原市」）、
+  `奈良県王寺町王寺1-2` → Town「大字王寺」、Block「1-2」（従来は Town「王寺」、番地なし）。
+  市区町村名を省いて町村名と同じ名前の町字から書いた住所（橿原市川西町を `奈良県川西町…` と書いたもの）は、町村のほうを採用する。
+- `JaAddressOptions.FoldItaiji` の説明が実際の動作と逆だったのを修正（`City.Name`・`Town.Name` は畳み込み後ではなく辞書の表記で返る）。
+
 ## [0.3.0] - 2026-11-18
 
 ### Added
@@ -131,7 +171,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Geolonia 住所データ取得 CLI（`JaAddress.DataBuilder`）
 - GitHub Actions による CI（ビルド・テスト自動実行）
 
-[Unreleased]: https://github.com/k14a/JaAddress/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/k14a/JaAddress/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/k14a/JaAddress/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/k14a/JaAddress/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/k14a/JaAddress/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/k14a/JaAddress/compare/v0.1.0...v0.1.1

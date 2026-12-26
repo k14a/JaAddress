@@ -1,14 +1,13 @@
-FROM mcr.microsoft.com/dotnet/sdk:10.0-noble@sha256:fe0fd4e93bd2fbb47c883b7a6369e5c8d3db8bf01cdc5981f6ee35fbdf3ff4fb AS build
+FROM mcr.microsoft.com/dotnet/sdk:10.0-noble@sha256:20ea3ff66cb468380b277c332b64cf816a385e44179a11f43fbd9385de4b0f60 AS build
 WORKDIR /src
 COPY . .
-# DataBuilder は net8.0 と net10.0 を対象にしているため、実行イメージに合わせて net10.0 を指定する
 RUN dotnet publish src/JaAddress.DataBuilder/JaAddress.DataBuilder.csproj \
-    -c Release -f net10.0 -o /app/publish --no-self-contained
+    -c Release -o /app/publish --no-self-contained
 # chiseled イメージには shell がないため、出力先ディレクトリはビルドステージで作成する
 RUN mkdir /data
 
 # shell・パッケージマネージャを含まず、非 root ユーザー（app）で実行される chiseled イメージを使用する
-FROM mcr.microsoft.com/dotnet/runtime:10.0-noble-chiseled@sha256:1b234cef150624fe8cc7d027e8d742c0f03a16aef2484dc469eb8c872167255e
+FROM mcr.microsoft.com/dotnet/runtime:10.0-noble-chiseled@sha256:4b36d20ce5c8478d4510d9c122decdbc449b9265784cf0c5d2f7955aefead3d0
 WORKDIR /app
 COPY --from=build /app/publish .
 COPY --from=build --chown=$APP_UID:$APP_UID /data /data

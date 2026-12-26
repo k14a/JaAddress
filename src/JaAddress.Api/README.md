@@ -298,7 +298,7 @@ JSON ボディで複数の住所を一括パースします。最大 20 件。
 `Content-Type: text/tab-separated-values` でファイルを返します。
 
 ```
-address	prefecture	city	county	town	street	block	remainder	corrected	offset
+address	prefecture	city	county	town	koaza	street	block	remainder	corrected	offset	kyotoStreet
 ```
 
 ---
@@ -331,9 +331,9 @@ address
 入力の `address` 列に加え、パース結果の各列が付加されます。
 
 ```
-address	prefecture	city	county	town	street	block	remainder	corrected	offset
-大阪府泉南郡熊取町大字久保2983-1	大阪府	泉南郡熊取町	泉南郡	大字久保		2983-1		
-東京都新宿区西新宿1丁目2-3	東京都	新宿区		西新宿	1丁目	2-3		
+address	prefecture	city	county	town	koaza	street	block	remainder	corrected	offset	kyotoStreet
+大阪府泉南郡熊取町大字久保2983-1	大阪府	泉南郡熊取町	泉南郡	大字久保			2983-1				
+東京都新宿区西新宿1丁目2-3	東京都	新宿区		西新宿		1丁目	2-3				
 ```
 
 **エラー**
