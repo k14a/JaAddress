@@ -12,6 +12,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **[破壊的変更]** .NET 8 対応。`JaAddress` と `JaAddress.DataBuilder` の対象は .NET 10 以降になる
   （.NET 8 は 2026-11-10 に Microsoft のサポートが終了）。.NET 8 で使う場合は 0.3.0 を使う。
 
+### Changed
+
+- 既定の異体字マップを JaEntityName と同じ対応表にした（40字 → 430字）。`FoldItaiji=true` のときに `靱`/`靭`・`檜`/`桧`・`淵`/`渕` 等の
+  表記の違いも吸収する。字の追加・修正は JaEntityName の `data/variant-chars.json` で行い、`tools/update-itaiji.py` で取り込む。
+
 ### Fixed
 
 - 郡名を省いた町村の住所が、別の市区町村や町村名の一部の町字として読まれる問題を修正。市区町村名の省略を町字から逆引きする補正より先に、
