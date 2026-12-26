@@ -64,8 +64,9 @@ ruff check . && ruff format --check . && mypy
 
 - `JaAddress.Core` はパッケージ ID `JaAddress`、`JaAddress.DataBuilder` は dotnet tool `JaAddress.DataBuilder`（コマンド名 `jaaddress-databuilder`）として nuget.org に公開する。
 - パッケージ共通の情報と `Version` は `Directory.Build.props` にある。パッケージ用の README は各プロジェクト直下の `README.md`。
-- リリース手順: `Directory.Build.props` の `Version` と CHANGELOG を更新し、main にマージしてから `v{Version}` のタグを push する。
-  `.github/workflows/publish.yml` が Trusted Publishing で nuget.org に公開する（タグと `Version` が一致しない場合は失敗する）。
+- リリース手順: `Directory.Build.props` の `Version`・`python/pyproject.toml` の `version`・CHANGELOG を更新し、main にマージしてから `v{Version}` のタグを push する。
+  `.github/workflows/publish.yml` が Trusted Publishing で nuget.org に公開し、Python 版の wheel と sdist を添付した GitHub Release を作る
+  （タグとどちらかの版番号が一致しない場合や、タグが main にない場合は、公開する前に失敗する）。Python 版は PyPI には公開しない。
 - 一度公開した版は削除できない（非表示にできるだけ）。
 
 ## Architecture

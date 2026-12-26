@@ -1,6 +1,7 @@
 name: Publish
 
-# v0.3.0 のようなタグを push したら、JaAddress と JaAddress.DataBuilder を nuget.org に公開する。
+# main に v0.4.0 のようなタグを push したら、JaAddress と JaAddress.DataBuilder を nuget.org に公開し、
+# Python 版（wheel と sdist）を添付した GitHub Release を作る。Python 版は PyPI には公開しない。
 # 認証は Trusted Publishing（GitHub の OIDC トークンを短時間だけ有効な API キーに交換する）を使うため、API キーは保存しない。
 # 事前準備:
 #   - nuget.org の Trusted Publishing に、所有者 k14a.net（Organization）・リポジトリ k14a/JaAddress・
@@ -15,8 +16,57 @@ on:
 env:
   FORCE_JAVASCRIPT_ACTIONS_TO_NODE24: true
 
+permissions:
+  contents: read
+
 jobs:
+  # nuget.org に公開した版は取り消せないため、タグと Python 版は公開する前に確かめる
+  python:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-python@v7
+        with:
+          python-version: '3.14'
+
+      - name: Check tag is on main
+        run: |
+          git fetch --no-tags --unshallow origin main
+          if ! git merge-base --is-ancestor "${GITHUB_SHA}" origin/main; then
+            echo "::error::タグ ${GITHUB_REF_NAME} が main にありません"
+            exit 1
+          fi
+
+      - name: Check version
+        run: |
+          python -m pip install build packaging pytest
+          # プレリリースは書き方が違う（0.5.0-rc.1 と 0.5.0rc1）ので、同じ版を指すかで比べる
+          python - <<'EOF'
+          import os, sys, tomllib
+          from packaging.version import Version
+          tag = os.environ["GITHUB_REF_NAME"]
+          version = tomllib.load(open("python/pyproject.toml", "rb"))["project"]["version"]
+          if Version(version) != Version(tag.removeprefix("v")):
+              sys.exit(f"::error::タグ {tag} と python/pyproject.toml の version（{version}）が一致しません")
+          EOF
+
+      - name: Build and test
+        working-directory: python
+        run: |
+          python -m build
+          python -m pip install dist/*.whl
+          python -m pytest
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: python-dist
+          path: python/dist/
+          if-no-files-found: error
+
   publish:
+    needs: python
     runs-on: ubuntu-latest
     environment: nuget
     permissions:
@@ -77,3 +127,26 @@ jobs:
           --api-key "${{ steps.login.outputs.NUGET_API_KEY }}"
           --source https://api.nuget.org/v3/index.json
           --skip-duplicate
+
+  release:
+    needs: publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write   # GitHub Release を作るために必要
+
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: python-dist
+          path: dist/
+
+      - name: Create GitHub Release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${GITHUB_REF_NAME}" dist/*.whl dist/*.tar.gz \
+            --repo "${GITHUB_REPOSITORY}" \
+            --verify-tag \
+            --title "${GITHUB_REF_NAME}" \
+            --notes "変更点は [CHANGELOG.md](https://github.com/${GITHUB_REPOSITORY}/blob/main/CHANGELOG.md) を見てください。C# 版は [nuget.org](https://www.nuget.org/packages/JaAddress) から入れられます。" \
+            $([[ "${GITHUB_REF_NAME}" == *-* ]] && echo --prerelease)

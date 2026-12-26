@@ -4,7 +4,7 @@
 
 [geolonia/normalize-japanese-addresses](https://github.com/geolonia/normalize-japanese-addresses) の C# 移植版。
 
-Python 版（`ja-address`、Python 3.11 以降）は [`python/`](python/README.md) にあります。同じ入力に同じ結果を返します。
+Python 版（`ja-address`、Python 3.11 以降）は [`python/`](python/README.md) にあります。同じ入力に同じ結果を返します。[GitHub Release](https://github.com/k14a/JaAddress/releases) で配布しています。
 
 ## 機能
 

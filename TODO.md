@@ -110,8 +110,8 @@ JaAddress を、[JaEntityName](https://github.com/k14a/JaEntityName)・HoujinBan
 - [x] 3. .NET 8 のサポートを外す（2026-12-26、`feature/drop-net8`）
 - [x] 4. 異体字マップを JaEntityName と同じ対応表にする（2026-12-26、`feature/share-variant-chars`）
 - [x] 評価で見つかった、番地まで取れない住所のうち主なものに対応する（2026-12-26。残りは下の「評価で見つかった課題」）
-- [ ] 0.4.0 としてリリースする
-- [x] Python 版を作る（次の TODO。配布の方法だけ未決定）
+- [x] 0.4.0 としてリリースする（2026-12-26）
+- [x] Python 版を作る（次の TODO）
 
 ### 評価で見つかった課題
 
@@ -148,6 +148,6 @@ JaEntityName（`python/`）と HoujinBangou（`houjin-bangou-py`）には Python
 - [x] 4. CI に Python 版のテストを加える（`.github/workflows/python.yml`）（2026-12-26、`feature/python`）
 - [x] 5. 全件データの 1% を C# 版と Python 版で解析し、結果が一致することを確かめる。法人番号の全件データから 252,751 件（5%）を抜き出して解析し、すべて一致した（`SplitRemainder`・`FoldItaiji` を有効にした場合）（2026-12-26、`feature/python`）
 - [x] 6. README を書く（2026-12-26、`feature/python`）
-- [ ] 7. C# 版と同じ版番号で配布する（PyPI に出すか、JaEntityName のように GitHub Release に添付するかは、そのとき決める）
+- [x] 7. C# 版と同じ版番号で配布する。JaEntityName と同じく GitHub Release に添付し、PyPI には出さない（2026-12-26、0.4.0 から）
 
 Web API（`JaAddress.Api`）は移植しない。

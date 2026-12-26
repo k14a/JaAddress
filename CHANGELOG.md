@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-26
+
 ### Removed
 
 - **[破壊的変更]** .NET 8 対応。`JaAddress` と `JaAddress.DataBuilder` の対象は .NET 10 以降になる
@@ -17,7 +19,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `AddressParseResult.KyotoStreet`：京都市の住所で町字の前に書かれた通り名（`烏丸通四条下る` 等）を読み取り、その後ろを町字・番地として分割する。
   従来は町字が取れないか、通り名の先頭を町字（`烏丸` 等）として読んでいた。API の `/parse` 応答と TSV 出力（最後の列）に `kyotoStreet` を追加。
 - Python 版（[`python/`](python/README.md)、パッケージ名 `ja-address`）。C# 版と同じ入力に同じ結果を返す。住所データを取得する `ja-address-data` コマンドを含む。
-  PyPI にはまだ公開していない。
+  PyPI には公開せず、GitHub Release に wheel と sdist を添付する。
+- `SECURITY.md`：脆弱性の報告方法。
 
 ### Changed
 
@@ -27,6 +30,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - 辞書では「町」の付かない町字を「町」付きで書いた住所（辞書 `中里` ↔ 入力 `中里町1-2`）の番地が取れるようにした。
 - 既定の異体字マップを JaEntityName と同じ対応表にした（40字 → 430字）。`FoldItaiji=true` のときに `靱`/`靭`・`檜`/`桧`・`淵`/`渕` 等の
   表記の違いも吸収する。字の追加・修正は JaEntityName の `data/variant-chars.json` で行い、`tools/update-itaiji.py` で取り込む。
+- Docker のベースイメージ（.NET 10）を更新。
+- `v*` のタグを push すると、nuget.org への公開に加えて、Python 版を添付した GitHub Release を作る。
 
 ### Fixed
 
@@ -166,7 +171,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - Geolonia 住所データ取得 CLI（`JaAddress.DataBuilder`）
 - GitHub Actions による CI（ビルド・テスト自動実行）
 
-[Unreleased]: https://github.com/k14a/JaAddress/compare/v0.3.0...HEAD
+[Unreleased]: https://github.com/k14a/JaAddress/compare/v0.4.0...HEAD
+[0.4.0]: https://github.com/k14a/JaAddress/compare/v0.3.0...v0.4.0
 [0.3.0]: https://github.com/k14a/JaAddress/compare/v0.2.0...v0.3.0
 [0.2.0]: https://github.com/k14a/JaAddress/compare/v0.1.1...v0.2.0
 [0.1.1]: https://github.com/k14a/JaAddress/compare/v0.1.0...v0.1.1
