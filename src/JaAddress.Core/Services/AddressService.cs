@@ -243,16 +243,9 @@ internal sealed partial class AddressService(
             }
         }
 
-        // 補正2: city完全省略 "西新宿…" → 町字から市区町村を逆引き
-        if (city is null) {
-            (city, correctedTown) = await this.FindCityByTownAsync(prefecture.Name, afterPref, cities, fold, ct);
-            if (city is not null) {
-                corrected = true;
-                this._logger.LogDebug("市区町村省略を補正しました: {Town} → {City}", correctedTown!.Name, city.DisplayName);
-            }
-        }
-
-        // 補正3: county省略 "熊取町…" → county なしで市区町村をマッチして補完
+        // 補正2: county省略 "熊取町…" → county なしで市区町村をマッチして補完
+        // 町字からの逆引き（補正3）より先に調べる。同じ都道府県に、町村名と同じ・町村名の前半と同じ町字（奈良県橿原市の "川西町"、
+        // 北葛城郡王寺町の "王寺" 等）があると、逆引きが先に一致して別の市区町村になったり、町村名の一部を町字として読んだりするため
         if (city is null) {
             city = cities
                 .Where(c => c.County is not null)
@@ -261,6 +254,15 @@ internal sealed partial class AddressService(
             if (city is not null) {
                 corrected = true;
                 this._logger.LogDebug("郡名省略を補正しました: {City}", city.DisplayName);
+            }
+        }
+
+        // 補正3: city完全省略 "西新宿…" → 町字から市区町村を逆引き
+        if (city is null) {
+            (city, correctedTown) = await this.FindCityByTownAsync(prefecture.Name, afterPref, cities, fold, ct);
+            if (city is not null) {
+                corrected = true;
+                this._logger.LogDebug("市区町村省略を補正しました: {Town} → {City}", correctedTown!.Name, city.DisplayName);
             }
         }
 
