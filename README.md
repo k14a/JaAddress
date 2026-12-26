@@ -4,6 +4,8 @@
 
 [geolonia/normalize-japanese-addresses](https://github.com/geolonia/normalize-japanese-addresses) の C# 移植版。
 
+Python 版（`ja-address`、Python 3.11 以降）は [`python/`](python/README.md) にあります。同じ入力に同じ結果を返します。
+
 ## 機能
 
 - 都道府県・市区町村・町字・丁目・番地への分解
@@ -265,6 +267,7 @@ dotnet run --project src/JaAddress.Api
 | `JaAddress.Core` | classlib | 実装の中心。`IAddressService`・モデル・DI 登録 |
 | `JaAddress.Api` | webapi | ASP.NET Core Minimal API |
 | `JaAddress.DataBuilder` | console | Geolonia API からデータを取得する CLI |
+| `python/` | Python パッケージ | Python 版の `ja-address` |
 
 ---
 

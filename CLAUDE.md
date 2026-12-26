@@ -41,7 +41,18 @@ dotnet run --project src/JaAddress.DataBuilder -- --output ./data --pref 東京�
 
 # データ取得してアーカイブにまとめる（.tar.gz / .tgz / .zip）
 dotnet run --project src/JaAddress.DataBuilder -- --archive ./ja-address-data.tar.gz
+
+# Python 版のテスト・リント（python/ で実行。初回は python -m pip install --editable . --group dev）
+pytest
+ruff check . && ruff format --check . && mypy
 ```
+
+## Python 版
+
+- `python/` にある（パッケージ名 `ja-address`、import 名 `ja_address`、Python 3.11 以降、実行時の依存なし）。
+- C# 版を正とする。解析の動作は C# 版で先に変え、`tests/fixtures/cases.json` にケースを足してから Python 版に移す。
+- 異体字マップは C# 版の `Resources/itaiji.tsv` をそのまま使う（`python/hatch_build.py` がパッケージに入れる）。
+- 版番号は `Directory.Build.props` の `Version` と `python/pyproject.toml` の `version` を揃える。
 
 ## 対象の .NET
 

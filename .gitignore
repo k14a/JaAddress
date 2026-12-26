@@ -69,3 +69,11 @@ data/
 # コンテナ / Devcontainers（必要に応じて）
 .devcontainer/
 docker-compose.*
+
+# Python
+__pycache__/
+.venv/
+.mypy_cache/
+.pytest_cache/
+.ruff_cache/
+python/dist/
