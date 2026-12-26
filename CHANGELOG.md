@@ -7,6 +7,26 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Removed
+
+- **[破壊的変更]** .NET 8 対応。`JaAddress` と `JaAddress.DataBuilder` の対象は .NET 10 以降になる
+  （.NET 8 は 2026-11-10 に Microsoft のサポートが終了）。.NET 8 で使う場合は 0.3.0 を使う。
+
+### Changed
+
+- 既定の異体字マップを JaEntityName と同じ対応表にした（40字 → 430字）。`FoldItaiji=true` のときに `靱`/`靭`・`檜`/`桧`・`淵`/`渕` 等の
+  表記の違いも吸収する。字の追加・修正は JaEntityName の `data/variant-chars.json` で行い、`tools/update-itaiji.py` で取り込む。
+
+### Fixed
+
+- .NET 11 で実行したとき、緯度・経度に余分な端数が付く問題を修正（`139.6917` が `139.69169999999999731699062977` になっていた）。
+  .NET 11 で `double` から `decimal` への変換が変わったため、住所データの座標を `decimal` で直接読む。
+- 郡名を省いた町村の住所が、別の市区町村や町村名の一部の町字として読まれる問題を修正。市区町村名の省略を町字から逆引きする補正より先に、
+  郡名の省略を補正する。例：`奈良県川西町結崎1-2` → City「磯城郡川西町」（従来は「橿原市」）、
+  `奈良県王寺町王寺1-2` → Town「大字王寺」、Block「1-2」（従来は Town「王寺」、番地なし）。
+  市区町村名を省いて町村名と同じ名前の町字から書いた住所（橿原市川西町を `奈良県川西町…` と書いたもの）は、町村のほうを採用する。
+- `JaAddressOptions.FoldItaiji` の説明が実際の動作と逆だったのを修正（`City.Name`・`Town.Name` は畳み込み後ではなく辞書の表記で返る）。
+
 ## [0.3.0] - 2026-11-18
 
 ### Added

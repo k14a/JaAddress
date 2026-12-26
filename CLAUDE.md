@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project Overview
 
-JaAddress は日本の住所を正規化する .NET ライブラリ（`JaAddress.Core` と `JaAddress.DataBuilder` は net8.0 と net10.0 を対象にする）。[geolonia/normalize-japanese-addresses](https://github.com/geolonia/normalize-japanese-addresses) の C# 移植版。
+JaAddress は日本の住所を正規化する .NET ライブラリ（net10.0）。[geolonia/normalize-japanese-addresses](https://github.com/geolonia/normalize-japanese-addresses) の C# 移植版。
 
 住所データは Geolonia 住所データ v2（アドレス・ベース・レジストリ由来、CC BY 4.0）を使用。
 
@@ -43,14 +43,11 @@ dotnet run --project src/JaAddress.DataBuilder -- --output ./data --pref 東京�
 dotnet run --project src/JaAddress.DataBuilder -- --archive ./ja-address-data.tar.gz
 ```
 
-## .NET 8 対応の注意
+## 対象の .NET
 
-`JaAddress.Core`・`JaAddress.DataBuilder` と、それらのテストプロジェクトは `net8.0;net10.0` を対象にしている
-（`JaAddress.Api` と `JaAddress.Api.Tests` は net10.0 のみ）。
-
-- .NET 9 以降にしかない API を使う場合は `#if NET10_0_OR_GREATER` で分けるか、.NET 8 でも使える書き方にする。
-- ローカルに .NET 8 ランタイムがない場合、`dotnet test` は net8.0 のテストを実行できない。
-  net10.0 だけ実行するには `dotnet test -f net10.0` を使う。CI では両方を実行する。
+- 対象は net10.0 だけ。JaEntityName と方針を揃えている（.NET 8 は 2026-11-10 にサポートが終了）。
+- CI では、同じビルドを .NET 11 ランタイムでもテストする。手元で試すときは、.NET 11 ランタイムを入れて
+  `DOTNET_ROLL_FORWARD=LatestMajor dotnet test --no-build --configuration Release` を実行する。
 
 ## NuGet パッケージとリリース
 
@@ -67,7 +64,6 @@ dotnet run --project src/JaAddress.DataBuilder -- --archive ./ja-address-data.ta
 - **`JaAddress.Core`** — 実装の中心。`IAddressService` / `AddressService`、モデル、`AddressParseOptions`、`AddressParseResult`。`AddJaAddress()` 拡張メソッドでDI登録。
 - **`JaAddress.Api`** — ASP.NET Core Minimal API。`/parse`（GET/POST/TSV）と `/prefectures` エンドポイント。Swagger UI あり。
 - **`JaAddress.DataBuilder`** — Geolonia API からデータを取得してローカル JSON として保存する CLI（`System.CommandLine`）。dotnet tool として配布する。
-- **`JaAddress.Domain` / `JaAddress.Application` / `JaAddress.Infrastructure`** — 現時点ではスタブ（`Class1.cs` のみ）。将来の拡張用。
 
 ### データフロー
 
@@ -80,14 +76,16 @@ dotnet run --project src/JaAddress.DataBuilder -- --archive ./ja-address-data.ta
 
 1. 入力文字列が都道府県名で始まるか照合（完全前方一致）
 2. 残りが市区町村名で始まるか照合（長い名前を優先して誤検知防止）
+   - 一致しない場合の補正は、区名のみ（`北区…`）→ 郡名の省略（`熊取町…`）→ 市区町村名の省略（町字からの逆引き）の順に試す
 3. `SplitRemainder=true` の場合、さらに町字・Street（`1丁目`等）・Block（`2-3`等）に分割
 4. `NormalizeNumber=true`（デフォルト）の場合、全角数字・ハイフン類を事前に半角変換
 5. `JaAddressOptions.FoldItaiji=true`（既定 false）の場合、異体字（旧字体）を正規形へ畳み込んでから照合。入力と辞書名称の双方に同じマップ（`ItaijiFolder`／埋め込み `Resources/itaiji.tsv` ＋利用者追加分）を適用する。1文字→1文字変換のためオフセット計算に影響しない。出力の `City.Name`／`Town.Name` は辞書の元表記（正式表記）を保持する
 
 ### 町字 JSON のフォーマット
 
-本番データ（DataBuilder が生成）の `{市区町村}.json` は `oaza_cho` フィールドを使用。`AddressService` も `oaza_cho` を読む。テスト用フィクスチャ（`AddressServiceFixture`）は旧フォーマット（`town`/`lat`/`lng`）でデータを生成しているため、テスト時には `oaza_cho` の代わりに `town` フィールドが使われている点に注意（現在のテストは通過しているが、フィクスチャと本番データの形式が異なる）。
+`{市区町村}.json` の各行は `oaza_cho`（大字・町名）・`chome`・`chome_n`・`koaza`（小字）等を持つ。`AddressService` とテスト用フィクスチャは同じ形式を使う。
 
 ### テスト
 
-xUnit + `IClassFixture` パターン。`AddressServiceFixture` がテンポラリディレクトリに最小限の JSON を生成してDIコンテナを構築する。実テストは `JaAddress.Core.Tests` にのみ存在し、他のテストプロジェクトはスタブ。
+xUnit + `IClassFixture` パターン。`AddressServiceFixture` がテンポラリディレクトリに最小限の JSON を生成してDIコンテナを構築する。
+`JaAddress.Integration.Tests` はリポジトリ直下の `data/`（DataBuilder の出力）を使い、`data/` がなければスキップする。

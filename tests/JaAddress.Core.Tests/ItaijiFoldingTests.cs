@@ -181,4 +181,22 @@ public sealed class ItaijiFoldingTests {
             Directory.Delete(dir, recursive: true);
         }
     }
+
+    [Theory]
+    [InlineData("櫻", "桜")]
+    [InlineData("靱", "靭")]
+    [InlineData("檜", "桧")]
+    [InlineData("淵", "渕")]
+    public void 既定のマップ_JaEntityNameと同じ対応表の字を畳み込む(string left, string right) {
+        var folder = BuildProvider(string.Empty, foldItaiji: true).GetRequiredService<IItaijiFolder>();
+
+        Assert.Equal(folder.Fold(left), folder.Fold(right));
+    }
+
+    [Fact]
+    public void 既定のマップ_変換先が別の行の変換元になっていない() {
+        var folder = BuildProvider(string.Empty, foldItaiji: true).GetRequiredService<IItaijiFolder>();
+
+        Assert.DoesNotContain(folder.Map.Values, folder.Map.ContainsKey);
+    }
 }

@@ -46,8 +46,8 @@ internal sealed partial class AddressService(
             .Select(p => new Prefecture {
                 Code = p.Code,
                 Name = p.Pref,
-                Latitude = p.Point.Length > 1 ? (decimal)p.Point[1] : 0m,
-                Longitude = p.Point.Length > 0 ? (decimal)p.Point[0] : 0m,
+                Latitude = p.Point.Length > 1 ? p.Point[1] : 0m,
+                Longitude = p.Point.Length > 0 ? p.Point[0] : 0m,
             })
             .ToList()
             .AsReadOnly();
@@ -77,8 +77,8 @@ internal sealed partial class AddressService(
                        c.City,
                 County = c.County,
                 Ward = c.Ward,
-                Latitude = c.Point.Length > 1 ? (decimal)c.Point[1] : 0m,
-                Longitude = c.Point.Length > 0 ? (decimal)c.Point[0] : 0m,
+                Latitude = c.Point.Length > 1 ? c.Point[1] : 0m,
+                Longitude = c.Point.Length > 0 ? c.Point[0] : 0m,
             })
             .ToList()
             .AsReadOnly();
@@ -243,16 +243,9 @@ internal sealed partial class AddressService(
             }
         }
 
-        // 補正2: city完全省略 "西新宿…" → 町字から市区町村を逆引き
-        if (city is null) {
-            (city, correctedTown) = await this.FindCityByTownAsync(prefecture.Name, afterPref, cities, fold, ct);
-            if (city is not null) {
-                corrected = true;
-                this._logger.LogDebug("市区町村省略を補正しました: {Town} → {City}", correctedTown!.Name, city.DisplayName);
-            }
-        }
-
-        // 補正3: county省略 "熊取町…" → county なしで市区町村をマッチして補完
+        // 補正2: county省略 "熊取町…" → county なしで市区町村をマッチして補完
+        // 町字からの逆引き（補正3）より先に調べる。同じ都道府県に、町村名と同じ・町村名の前半と同じ町字（奈良県橿原市の "川西町"、
+        // 北葛城郡王寺町の "王寺" 等）があると、逆引きが先に一致して別の市区町村になったり、町村名の一部を町字として読んだりするため
         if (city is null) {
             city = cities
                 .Where(c => c.County is not null)
@@ -261,6 +254,15 @@ internal sealed partial class AddressService(
             if (city is not null) {
                 corrected = true;
                 this._logger.LogDebug("郡名省略を補正しました: {City}", city.DisplayName);
+            }
+        }
+
+        // 補正3: city完全省略 "西新宿…" → 町字から市区町村を逆引き
+        if (city is null) {
+            (city, correctedTown) = await this.FindCityByTownAsync(prefecture.Name, afterPref, cities, fold, ct);
+            if (city is not null) {
+                corrected = true;
+                this._logger.LogDebug("市区町村省略を補正しました: {Town} → {City}", correctedTown!.Name, city.DisplayName);
             }
         }
 
@@ -520,8 +522,8 @@ internal sealed partial class AddressService(
                     PrefectureName = prefName,
                     CityName = cityName,
                     Name = g.Key,
-                    Latitude = pt is { Length: > 1 } ? (decimal)pt[1] : null,
-                    Longitude = pt is { Length: > 0 } ? (decimal)pt[0] : null,
+                    Latitude = pt is { Length: > 1 } ? pt[1] : null,
+                    Longitude = pt is { Length: > 0 } ? pt[0] : null,
                 };
             })
             .ToList()
@@ -783,6 +785,7 @@ internal sealed partial class AddressService(
 
     // -------------------------------------------------------
     // 内部JSONモデル（DataBuilderのModelsとは分離）
+    // 座標は decimal で直接読む（double から変換すると、.NET 11 では 139.6917 が 139.69169999… になる）
     // -------------------------------------------------------
     private sealed class JaRootResponse {
         public List<JaPrefecture> Data { get; init; } = [];
@@ -790,7 +793,7 @@ internal sealed partial class AddressService(
     private sealed class JaPrefecture {
         public int Code { get; init; }
         public string Pref { get; init; } = string.Empty;
-        public double[] Point { get; init; } = [];
+        public decimal[] Point { get; init; } = [];
         public List<JaCity> Cities { get; init; } = [];
     }
     private sealed class JaCity {
@@ -798,7 +801,7 @@ internal sealed partial class AddressService(
         public string? County { get; init; }
         public string City { get; init; } = string.Empty;
         public string? Ward { get; init; }
-        public double[] Point { get; init; } = [];
+        public decimal[] Point { get; init; } = [];
     }
     private sealed class TownRootResponse {
         public List<TownEntry> Data { get; init; } = [];
@@ -816,6 +819,6 @@ internal sealed partial class AddressService(
         [JsonPropertyName("koaza")]
         public string? Koaza { get; init; }
 
-        public double[]? Point { get; init; }
+        public decimal[]? Point { get; init; }
     }
 }

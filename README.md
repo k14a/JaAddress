@@ -1,6 +1,6 @@
 # JaAddress
 
-日本の住所を正規化・分解する .NET ライブラリ（.NET 8 以降）。
+日本の住所を正規化・分解する .NET ライブラリ（.NET 10 以降）。JaAddress 0.3.0 は .NET 8 にも対応しています。
 
 [geolonia/normalize-japanese-addresses](https://github.com/geolonia/normalize-japanese-addresses) の C# 移植版。
 
@@ -31,7 +31,7 @@ dotnet add package JaAddress
 
 #### dotnet tool を使う場合
 
-[JaAddress.DataBuilder](https://www.nuget.org/packages/JaAddress.DataBuilder) は dotnet tool として公開しています（.NET 8 以降のランタイムで動作）。
+[JaAddress.DataBuilder](https://www.nuget.org/packages/JaAddress.DataBuilder) は dotnet tool として公開しています（.NET 10 以降のランタイムで動作）。
 
 ```bash
 dotnet tool install -g JaAddress.DataBuilder

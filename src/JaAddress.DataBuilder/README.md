@@ -3,7 +3,7 @@
 住所の正規化ライブラリ [JaAddress](https://www.nuget.org/packages/JaAddress) が使う住所データ
 （Geolonia 住所データ v2）を取得して、ローカルに保存する dotnet tool です。
 
-- 対象: .NET 8 以降のランタイム
+- 対象: .NET 10 以降のランタイム
 
 ## インストール
 
@@ -16,7 +16,7 @@ dotnet new tool-manifest
 dotnet tool install JaAddress.DataBuilder
 ```
 
-.NET 10 以降の SDK なら、インストールせずに `dnx JaAddress.DataBuilder --pref 東京都` のように実行することもできます。
+インストールせずに `dnx JaAddress.DataBuilder --pref 東京都` のように実行することもできます。
 
 ## 使い方
 

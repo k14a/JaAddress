@@ -30,8 +30,8 @@ jobs:
         uses: actions/setup-dotnet@v6
         with:
           dotnet-version: |
-            8.0.x
             10.0.x
+            11.0.x
 
       - name: Check version
         run: |
@@ -47,8 +47,17 @@ jobs:
       - name: Build
         run: dotnet build --no-restore --configuration Release
 
-      - name: Test
+      - name: Test (.NET 10)
         run: dotnet test --no-build --configuration Release
+
+      # .NET 10 向けにビルドしたものを、そのまま .NET 11 ランタイムで動かす。
+      # .NET 11 がないと .NET 10 で動いて通ってしまうので、先に確かめる
+      - name: Test (.NET 11)
+        env:
+          DOTNET_ROLL_FORWARD: LatestMajor
+        run: |
+          dotnet --list-runtimes | grep -F 'Microsoft.NETCore.App 11.'
+          dotnet test --no-build --configuration Release
 
       - name: Pack
         run: |

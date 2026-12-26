@@ -95,3 +95,56 @@
   町村名がなく島名だけ（`東京都八丈島三根`）の場合は島名を町村名として読み、`Corrected` を true にする。
   町村名が島名を含む町村（利島村・新島村・神津島村・御蔵島村・青ヶ島村・大島町）と、辞書で町字になっている小笠原村の父島・母島は対象外。
   - 企業データベースの住所で島名のため解析に失敗していた 2,382件は、すべて町村・町字が取れるようになった。求人の勤務地の住所 718,200件は変化なし。
+
+## TODO: 三兄弟（JaAddress・JaEntityName・HoujinBangou）で揃える（2026-12-26）
+
+### 背景
+
+JaAddress を、[JaEntityName](https://github.com/k14a/JaEntityName)・HoujinBangou と一緒に育てる。
+住所で候補を絞り、企業名を比べ、法人番号に結び付ける、という使い方で 3 つを組み合わせる。
+
+### 対応内容
+
+- [x] 1. 郡名を省いた町村が別の市区町村になる不具合を直す（2026-12-26、`feature/county-omission-order`）
+- [x] 2. 法人番号の全件データで精度を測る（2026-12-26、`feature/evaluation`）。結果は [docs/evaluation](docs/evaluation/houjin-bangou-20261130.md)
+- [x] 3. .NET 8 のサポートを外す（2026-12-26、`feature/drop-net8`）
+- [x] 4. 異体字マップを JaEntityName と同じ対応表にする（2026-12-26、`feature/share-variant-chars`）
+- [ ] 評価で見つかった、番地まで取れない住所に対応する（下の「評価で見つかった課題」）
+- [ ] 0.4.0 としてリリースする
+- [ ] Python 版を作る（次の TODO）
+
+### 評価で見つかった課題
+
+番地まで取れなかったものを多い順に分けた割合は [docs/evaluation](docs/evaluation/houjin-bangou-20261130.md) にある。
+
+- [ ] 京都の通り名（`○○通△△上る□□町`）を読み飛ばして町字を取る
+- [ ] 所在地が `（旧所在地）` のように括弧だけのもの（登記が古い法人）は対象外とするか決める
+- [ ] 福井県等の `第N号M番地` を番地として読む
+- [ ] `○○町` が辞書の `○○` に途中まで一致したとき、残りの `町…` を落とさない
+- [ ] 町字名の長音 `ー` が、数字の正規化で `-` に変わって辞書と一致しない（`流通センター`・`ユーカリが丘`）。Remainder の建物名の長音も `-` になる。
+  長音の置き換えは、前後が数字のときだけにする。**明確なバグ。**
+
+## TODO: Python 版を作る（2026-12-26 計画）
+
+### 背景
+
+JaEntityName（`python/`）と HoujinBangou（`houjin-bangou-py`）には Python 版がある。JaAddress にも Python 版を作り、3 つを Python だけで使えるようにする。
+
+### 方針
+
+- 置き場所はこのリポジトリの `python/`。JaEntityName と同じ形で、異体字マップとテストケースを C# 版と共有する。
+- パッケージ名 `ja-address`、import 名 `ja_address`、Python 3.11 以降、hatchling・pytest・ruff・mypy（strict）。実行時の依存はなし。
+- C# 版を正とする。変更は C# 版で先に行い、同じ入力に同じ結果を返すことを共有のテストケースと全件データで確かめる。
+- 住所データは C# 版の DataBuilder と同じ形式のフォルダを読む。.NET がない環境でも使えるよう、データを取得するコマンドも Python 版に入れる。
+- 処理速度の目標は決めない。HoujinBangou の Python 版は C# 版の約 6 倍の時間がかかっているので、全件データの処理には C# 版を案内する。
+
+### 対応内容
+
+- [ ] 1. 共有のテストケースを作る：`AddressServiceTests` 等の入力と期待値を `tests/fixtures/cases.json` に移し、C# 版のテストもそこから読む
+- [ ] 2. 解析の本体を移植する（`parse`・`parse_with_reason`、`AddressParseOptions` と同じ設定、異体字とヶ・ケの畳み込み、補正、小字）
+- [ ] 3. 都道府県・市区町村・町字の一覧と、住所データを取得するコマンド（`--pref`・`--archive` を含む）を移植する
+- [ ] 4. CI に Python 版のテストを加える
+- [ ] 5. 全件データの 1% を C# 版と Python 版で解析し、結果が一致することを確かめる
+- [ ] 6. README を書き、C# 版と同じ版番号で配布する（PyPI に出すか、JaEntityName のように GitHub Release に添付するかは、そのとき決める）
+
+Web API（`JaAddress.Api`）は移植しない。
