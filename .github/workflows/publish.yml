@@ -34,7 +34,7 @@ jobs:
       - name: Check tag is on main
         run: |
           git fetch --no-tags --unshallow origin main
-          if ! git merge-base --is-ancestor "${GITHUB_SHA}" origin/main; then
+          if ! git merge-base --is-ancestor "${GITHUB_SHA}" FETCH_HEAD; then
             echo "::error::タグ ${GITHUB_REF_NAME} が main にありません"
             exit 1
           fi
