@@ -62,3 +62,13 @@ def test_additional_itaiji(service: AddressService) -> None:
     assert result is not None
     assert result.town is not None
     assert result.town.name == "二番町"
+
+
+def test_koaza_only_town(service: AddressService) -> None:
+    """大字の欄が空の行は、解析では町字として返すが、町字の一覧には含めない。"""
+    result = service.parse("福井県福井市古海1-2", ParseOptions(split_remainder=True))
+
+    assert result is not None
+    assert result.town is not None
+    assert (result.town.name, result.town.latitude, result.town.longitude) == ("古海", 36.2, 136.1)
+    assert all(town.name != "古海" for town in service.get_towns("福井県", "福井市"))

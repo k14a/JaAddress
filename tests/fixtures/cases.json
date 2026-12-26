@@ -128,5 +128,18 @@
   {"input": "東京都", "options": {"split_remainder": true}, "failure": "CityNotFound"},
   {"input": "東京都存在しない区1-2", "options": {"split_remainder": true}, "failure": "CityNotFound"},
   {"input": "東京都新宿区存在しない町1-2", "options": {"split_remainder": true}, "expected": {"prefecture": "東京都", "city": "新宿区", "remainder": "存在しない町1-2"}},
-  {"input": "存在しない県どこか市", "options": {"split_remainder": true}, "failure": "PrefectureNotFound"}
+  {"input": "存在しない県どこか市", "options": {"split_remainder": true}, "failure": "PrefectureNotFound"},
+  {"input": "福井県福井市古海12番地3", "options": {"split_remainder": true}, "expected": {"prefecture": "福井県", "city": "福井市", "town": "古海", "block": "12-3"}},
+  {"input": "福井県福井市古海", "options": {"split_remainder": true}, "expected": {"prefecture": "福井県", "city": "福井市", "town": "古海"}},
+  {"input": "福井県福井市古海東3-4", "options": {"split_remainder": true}, "expected": {"prefecture": "福井県", "city": "福井市", "town": "古海東", "block": "3-4"}},
+  {"input": "福井県福井市大字古海字中島5番地", "options": {"split_remainder": true}, "expected": {"prefecture": "福井県", "city": "福井市", "town": "古海", "koaza": "字中島", "block": "5"}},
+  {"input": "福井県福井市古海甲12番地", "options": {"split_remainder": true}, "expected": {"prefecture": "福井県", "city": "福井市", "town": "古海", "koaza": "甲", "block": "12"}},
+  {"input": "福井県福井市古海2丁目3-4", "options": {"split_remainder": true}, "expected": {"prefecture": "福井県", "city": "福井市", "town": "古海", "street": "2丁目", "block": "3-4"}},
+  {"input": "福井県福井市浦浜7番地", "options": {"split_remainder": true}, "expected": {"prefecture": "福井県", "city": "福井市", "town": "字浦浜", "block": "7"}},
+  {"input": "福井県福井市字浦浜7番地", "options": {"split_remainder": true}, "expected": {"prefecture": "福井県", "city": "福井市", "town": "字浦浜", "block": "7"}},
+  {"input": "福井県福井市松ケ谷第3号4番地", "options": {"split_remainder": true}, "expected": {"prefecture": "福井県", "city": "福井市", "town": "松ヶ谷", "block": "3-4"}},
+  {"input": "福井県福井市開発町1-2", "options": {"split_remainder": true}, "expected": {"prefecture": "福井県", "city": "福井市", "town": "開発町", "block": "1-2"}},
+  {"input": "福井県福井市古海町山田5番地", "options": {"split_remainder": true}, "expected": {"prefecture": "福井県", "city": "福井市", "remainder": "古海町山田5番地"}},
+  {"input": "福井県福井市古海町5番地", "options": {"split_remainder": true}, "expected": {"prefecture": "福井県", "city": "福井市", "remainder": "古海町5番地"}},
+  {"input": "福井県福井市古海サンプルビル", "options": {"split_remainder": true}, "expected": {"prefecture": "福井県", "city": "福井市", "remainder": "古海サンプルビル"}}
 ]

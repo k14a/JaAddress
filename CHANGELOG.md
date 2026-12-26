@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- 住所データで大字の欄が空の「小字だけの行」にある名前（鳥取市の `古海` 等）を、通常の町字が見つからない場合に `Town` として返す。
+  名前の直後に丁目・番地・小字が続くか、住所がそこで終わる場合に限る。町字が取れていた住所の結果は変わらない。
+  `GetTownsAsync` の一覧には含めない。C# 版と Python 版の両方が対象。
+
 ## [0.4.0] - 2026-12-26
 
 ### Removed
