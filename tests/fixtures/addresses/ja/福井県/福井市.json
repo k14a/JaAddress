@@ -8,6 +8,9 @@
     {"oaza_cho": null, "chome": null, "chome_n": null, "koaza": "古海東", "rsdt": false, "point": null},
     {"oaza_cho": null, "chome": null, "chome_n": null, "koaza": "字浦浜", "rsdt": false, "point": null},
     {"oaza_cho": null, "chome": null, "chome_n": null, "koaza": "松ヶ谷", "rsdt": false, "point": null},
-    {"oaza_cho": null, "chome": null, "chome_n": null, "koaza": "開発", "rsdt": false, "point": null}
+    {"oaza_cho": null, "chome": null, "chome_n": null, "koaza": "開発", "rsdt": false, "point": null},
+    {"oaza_cho": "港町", "chome": null, "chome_n": null, "koaza": null, "rsdt": false, "point": null},
+    {"oaza_cho": null, "chome": null, "chome_n": null, "koaza": "字港町", "rsdt": false, "point": null},
+    {"oaza_cho": "大字山田", "chome": null, "chome_n": null, "koaza": null, "rsdt": false, "point": null}
   ]
 }

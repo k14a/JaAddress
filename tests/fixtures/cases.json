@@ -141,5 +141,20 @@
   {"input": "福井県福井市開発町1-2", "options": {"split_remainder": true}, "expected": {"prefecture": "福井県", "city": "福井市", "town": "開発町", "block": "1-2"}},
   {"input": "福井県福井市古海町山田5番地", "options": {"split_remainder": true}, "expected": {"prefecture": "福井県", "city": "福井市", "remainder": "古海町山田5番地"}},
   {"input": "福井県福井市古海町5番地", "options": {"split_remainder": true}, "expected": {"prefecture": "福井県", "city": "福井市", "remainder": "古海町5番地"}},
-  {"input": "福井県福井市古海サンプルビル", "options": {"split_remainder": true}, "expected": {"prefecture": "福井県", "city": "福井市", "remainder": "古海サンプルビル"}}
+  {"input": "福井県福井市古海サンプルビル", "options": {"split_remainder": true}, "expected": {"prefecture": "福井県", "city": "福井市", "remainder": "古海サンプルビル"}},
+  {"input": "福井県福井市大字中里5番地", "options": {"split_remainder": true}, "expected": {"prefecture": "福井県", "city": "福井市", "town": "中里", "block": "5"}},
+  {"input": "福井県福井市字中里5番地", "options": {"split_remainder": true}, "expected": {"prefecture": "福井県", "city": "福井市", "town": "中里", "block": "5"}},
+  {"input": "福井県福井市大字中里", "options": {"split_remainder": true}, "expected": {"prefecture": "福井県", "city": "福井市", "town": "中里"}},
+  {"input": "福井県福井市大字中里字中島5番地", "options": {"split_remainder": true}, "expected": {"prefecture": "福井県", "city": "福井市", "town": "中里", "koaza": "字中島", "block": "5"}},
+  {"input": "福井県福井市大字中里甲12番地", "options": {"split_remainder": true}, "expected": {"prefecture": "福井県", "city": "福井市", "town": "中里", "koaza": "甲", "block": "12"}},
+  {"input": "福井県福井市大字中里2丁目3-4", "options": {"split_remainder": true}, "expected": {"prefecture": "福井県", "city": "福井市", "town": "中里", "street": "2丁目", "block": "3-4"}},
+  {"input": "福井県福井市大字開発町1-2", "options": {"split_remainder": true}, "expected": {"prefecture": "福井県", "city": "福井市", "town": "開発町", "block": "1-2"}},
+  {"input": "福井県福井市字山田5番地", "options": {"split_remainder": true}, "expected": {"prefecture": "福井県", "city": "福井市", "town": "大字山田", "block": "5"}},
+  {"input": "福井県福井市字山田5番地", "options": {"split_remainder": true, "normalize_oaza": false}, "expected": {"prefecture": "福井県", "city": "福井市", "remainder": "字山田5番地"}},
+  {"input": "福井県福井市大字中里5番地", "options": {"split_remainder": true, "normalize_oaza": false}, "expected": {"prefecture": "福井県", "city": "福井市", "town": "中里", "block": "5"}},
+  {"input": "福井県福井市字港町5番地", "options": {"split_remainder": true}, "expected": {"prefecture": "福井県", "city": "福井市", "town": "字港町", "block": "5"}},
+  {"input": "福井県福井市港町5番地", "options": {"split_remainder": true}, "expected": {"prefecture": "福井県", "city": "福井市", "town": "港町", "block": "5"}},
+  {"input": "福井県福井市大字中里新田5番地", "options": {"split_remainder": true}, "expected": {"prefecture": "福井県", "city": "福井市", "remainder": "大字中里新田5番地"}},
+  {"input": "福井県福井市字中里新田5番地", "options": {"split_remainder": true}, "expected": {"prefecture": "福井県", "city": "福井市", "remainder": "字中里新田5番地"}},
+  {"input": "福井県福井市大字", "options": {"split_remainder": true}, "expected": {"prefecture": "福井県", "city": "福井市", "remainder": "大字"}}
 ]
