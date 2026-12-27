@@ -29,8 +29,9 @@ _KYOTO_DIRECTION = re.compile("(?<=.)(?:上る|上ル|上がる|下る|下ル|�
 _KYOTO_STREET_CHOME = re.compile("^(?:[0-9]+|[一二三四五六七八九十]+)丁目")
 _EXPLICIT_KOAZA = re.compile(r"^字[^0-9\-\s　]+?(?=[0-9]|第[0-9]+(?:号[0-9]+)?番)")
 _LOT_PREFIX = re.compile("^([甲乙丙丁戊己庚辛壬癸]|[ァ-ヴ]部?)の?(?=[0-9])")
-# 小字だけの行の名前のあとに続くもの：住所の終わり、番地、漢数字の丁目、「字」で始まる小字、地番の冠称
-_AFTER_KOAZA_ONLY_TOWN = re.compile(
+# 小字だけの行の名前や、「大字」「字」を外して一致した町字のあとに続くもの：
+# 住所の終わり、番地、漢数字の丁目、「字」で始まる小字、地番の冠称
+_AFTER_TOWN_NAME = re.compile(
     r"(?:\Z|第?[0-9]|[一二三四五六七八九十]+丁目|字|(?:[甲乙丙丁戊己庚辛壬癸]|[ァ-ヴ]部?)の?[0-9])"
 )
 
@@ -92,14 +93,14 @@ class _KoazaOnlyIndex:
         本来の小字と見分ける印がなく、短い名前が別の地名の先頭に偶然一致しうるため、直後に丁目・番地・小字が続くか
         住所がそこで終わる場合だけ採用する。先頭の「大字」「字」の有無は問わない。
         """
-        start = 2 if value.startswith("大字") else 1 if value.startswith("字") else 0
+        start = _oaza_prefix_length(value)
         best: Town | None = None
         best_length = 0
         for text, town in self._by_first.get(value[start : start + 1], ()):
             if (
                 len(text) > best_length
                 and value.startswith(text, start)
-                and _AFTER_KOAZA_ONLY_TOWN.match(value, start + len(text))
+                and _AFTER_TOWN_NAME.match(value, start + len(text))
             ):
                 best, best_length = town, len(text)
         return best, start + best_length
@@ -259,6 +260,8 @@ class AddressService:
                 town, consumed = index.find(rest, options.normalize_oaza)
             if town is None:
                 town, consumed = self._get_koaza_only_index(prefecture.name, city.name, folder).find(rest)
+            if town is None:
+                town, consumed = _find_town_without_prefix(rest, index, options.normalize_oaza)
             if town is None:
                 return result
         rest = rest[consumed:]
@@ -491,6 +494,26 @@ def _completeness(result: ParseResult) -> int:
     if result.town is None:
         return 1
     return 2 if result.street is None and result.block is None else 3
+
+
+def _oaza_prefix_length(value: str) -> int:
+    """先頭の「大字」「字」の文字数。なければ 0。"""
+    return 2 if value.startswith("大字") else 1 if value.startswith("字") else 0
+
+
+def _find_town_without_prefix(value: str, index: _TownIndex, normalize_oaza: bool) -> tuple[Town | None, int]:
+    """入力の先頭の「大字」「字」を外して町字を探す（入力 "大字○○" ↔ 辞書 "○○"）。
+
+    ほかの方法で町字が見つからないときに使う。名前の途中までの一致（"大字松本新田" の "松本"）を避けるため、
+    小字だけの行と同じく、直後に丁目・番地・小字が続くか住所がそこで終わる場合だけ採用する。
+    """
+    start = _oaza_prefix_length(value)
+    if start == 0:
+        return None, 0
+    town, consumed = index.find(value[start:], normalize_oaza)
+    if town is None or not _AFTER_TOWN_NAME.match(value, start + consumed):
+        return None, 0
+    return town, start + consumed
 
 
 def _find_town_after_kyoto_street(
